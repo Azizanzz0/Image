@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Partikel Editor</title>
+<title>Particle Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +47,7 @@ button,input,select{font-family:inherit}
 .names label{display:flex;align-items:center;gap:5px;font:12px var(--type);color:#b0b0b0}
 .names input{width:92px;height:26px;border:0;border-radius:6px;background:var(--box);font-size:13px;padding:0 7px;outline:none;color:#222}
 .names input:focus{box-shadow:0 0 0 2px var(--acc);background:#fff}
-.cmd{background:var(--box);border-radius:8px;padding:5px 11px;font-size:15px;cursor:pointer;word-break:break-all;text-align:center;max-width:100%;user-select:text;transition:background .2s}
+.cmd{background:var(--box);border-radius:8px;padding:5px 11px;font-size:15px;cursor:pointer;overflow-wrap:anywhere;text-align:center;max-width:100%;user-select:text;transition:background .2s}
 .cmd:hover{background:#e3e3e3}
 .cmd.copied{background:#cdeed7}
 .cmd.long{text-align:left;font-family:var(--mono);font-size:12.5px;line-height:1.45}
@@ -106,9 +106,27 @@ button,input,select{font-family:inherit}
   #stage{order:-1;flex:none;height:48vh}
   #side{width:100%;flex:1;border-right:0;border-top:1px solid var(--line);min-height:0}
   #bar{bottom:8px;gap:4px;padding:5px 7px}
-  #bar label span{display:none}
   #hudtl{top:48px;max-width:calc(100% - 24px);font-size:11.5px}
 }
+/* icons, command text field, particle coordinate chip */
+.ic{width:18px;height:18px;fill:currentColor;display:block;flex:none;pointer-events:none}
+#bar .btn{font-size:14px}
+#play .i-pause{display:none}
+#play.playing .i-play{display:none}
+#play.playing .i-pause{display:block}
+#add .plus{font-size:22px;line-height:1}
+#add .chev{color:#777;flex:none}
+.meta button.playbtn{display:inline-flex;align-items:center;gap:5px}
+textarea.full{width:100%;resize:none;overflow:hidden;border:0;border-radius:8px;background:var(--box);font:12.5px/1.5 var(--mono);padding:7px 10px;color:#222;outline:none;word-break:break-all;display:block}
+textarea.full:focus{box-shadow:0 0 0 2px var(--acc);background:#fff}
+textarea.full.bad{box-shadow:0 0 0 2px var(--err)}
+.chip.coord{background:#fff;border-color:#9db9ea}
+.chip.coord input{padding:5px 8px;color:#16408f}
+.chip.coord.err{border-color:var(--err);background:#fdecec}
+.errmsg:not(:empty)::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-right:6px;border-radius:50%;background:var(--err);color:#fff;font:700 10px/1 var(--font);vertical-align:-2px}
+.errmsg.note:not(:empty)::before{background:#c47a00}
+.x{font-size:22px}
+.btns{display:flex;gap:6px}
 
 </style>
 </head>
@@ -116,8 +134,8 @@ button,input,select{font-family:inherit}
 <div id="app">
   <aside id="side">
     <div id="top">
-      <button id="add" title="Tambah item">+ <small>▾</small></button>
-      <div id="title">Partikel Editor · execute</div>
+      <button id="add" title="Add an entity or block"><span class="plus">+</span><svg class="chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="title">Particle Editor · execute</div>
     </div>
     <div id="menu"></div>
     <div id="list"></div>
@@ -127,36 +145,36 @@ button,input,select{font-family:inherit}
     <canvas id="ov"></canvas>
     <div id="hudtl"></div>
     <div id="hudtr">
-      <button class="btn" id="fit" title="Bingkai semua objek">Fokus</button>
-      <button class="btn on" id="trails" title="Tampilkan jejak langkah">Jejak</button>
-      <button class="btn on" id="labels" title="Tampilkan label">Label</button>
+      <button class="btn" id="fit" title="Frame everything">Focus</button>
+      <button class="btn on" id="trails" title="Show the path of each step">Trails</button>
+      <button class="btn on" id="labels" title="Show labels">Labels</button>
     </div>
     <div id="bar">
-      <button class="btn" id="rewind" title="Ulang dari awal">⏮</button>
-      <button class="btn" id="prev" title="Langkah sebelumnya">◀</button>
-      <button class="btn" id="play" title="Putar / jeda">▶</button>
-      <button class="btn" id="next" title="Langkah berikutnya">▶|</button>
+      <button class="btn" id="rewind" aria-label="Restart" title="Restart from the beginning"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.6v12.8a.9.9 0 0 1-1.4.75L9.4 12.75a.9.9 0 0 1 0-1.5l8.2-5.4A.9.9 0 0 1 19 5.6z"/></svg></button>
+      <button class="btn" id="prev" aria-label="Previous step" title="Previous step"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5.6v12.8a.9.9 0 0 1-1.4.75L7.9 12.75a.9.9 0 0 1 0-1.5l8.2-5.4a.9.9 0 0 1 1.4.75z"/></svg></button>
+      <button class="btn" id="play" title="Play / pause" aria-label="Play / pause"><svg class="ic i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.6v12.8a.9.9 0 0 0 1.4.75l10.2-6.4a.9.9 0 0 0 0-1.5L8.4 4.85A.9.9 0 0 0 7 5.6z"/></svg><svg class="ic i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+      <button class="btn" id="next" aria-label="Next step" title="Next step"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.6v12.8a.9.9 0 0 0 1.4.75l8.2-5.4a.9.9 0 0 0 0-1.5L7.9 4.85a.9.9 0 0 0-1.4.75z"/><rect x="16.4" y="5" width="2.6" height="14" rx="1"/></svg></button>
       <input id="seek" type="range" min="0" max="1000" value="1000">
-      <select id="speed" title="Kecepatan"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
-      <label title="Ulangi terus"><input type="checkbox" id="loop"><span>Loop</span></label>
+      <select id="speed" title="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      <label title="Repeat"><input type="checkbox" id="loop"><span>Loop</span></label>
     </div>
   </main>
 </div>
 <div id="toast"></div>
 <script>
-/* Interpreter /execute (Bedrock) untuk editor partikel. Murni logika, tanpa DOM. */
+/* /execute interpreter (Bedrock) for the particle editor. Pure logic, no DOM. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Exec = factory();
 })(this, function () {
   'use strict';
   var D2R = Math.PI / 180, R2D = 180 / Math.PI;
-  var EYE = { player: 1.62, armor_stand: 1.7, boat: 0.5 }; // tinggi mata perkiraan (untuk "facing entity ... eyes")
+  var EYE = { player: 1.62, armor_stand: 1.7, boat: 0.5 }; // approximate eye height (for "facing entity ... eyes")
   var SUB_WORDS = ['as', 'at', 'positioned', 'rotated', 'facing', 'align', 'anchored', 'if', 'unless', 'run'];
 
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
 
-  /* ---------- tokenizer: pisah spasi, kecuali di dalam [] dan "" ---------- */
+  /* ---------- tokenizer: split on whitespace, except inside [] and "" ---------- */
   function splitTokens(s) {
     var out = [], cur = '', depth = 0, q = false;
     for (var i = 0; i < s.length; i++) {
@@ -173,7 +191,7 @@ button,input,select{font-family:inherit}
     return out;
   }
 
-  /* ---------- koordinat: "~~2~", "^^0.2^8", "~-10000~~", "0.0", "5" ---------- */
+  /* ---------- coordinates: "~~2~", "^^0.2^8", "~-10000~~", "0.0", "5" ---------- */
   function splitComps(tok) {
     var re = /([~^]?)([-+]?(?:\d+\.?\d*|\.\d+)?)/y, out = [], pos = 0;
     while (pos < tok.length) {
@@ -181,7 +199,7 @@ button,input,select{font-family:inherit}
       var m = re.exec(tok);
       if (!m || m[0] === '') return null;
       var pre = m[1], num = m[2];
-      if (num !== '' && !/\d/.test(num)) return null;      // tanda tanpa angka
+      if (num !== '' && !/\d/.test(num)) return null;      // sign without digits
       if (!pre && num === '') return null;
       var c;
       if (pre === '~') c = { t: 'rel', v: num === '' ? 0 : parseFloat(num) };
@@ -195,25 +213,25 @@ button,input,select{font-family:inherit}
   function readComps(tokens, i, n, what) {
     var comps = [], j = i;
     while (comps.length < n) {
-      if (j >= tokens.length) fail(what + ': koordinat kurang (perlu ' + n + ' nilai)');
+      if (j >= tokens.length) fail(what + ': missing coordinates (need ' + n + ' values)');
       var cs = splitComps(tokens[j]);
-      if (!cs) fail(what + ': "' + tokens[j] + '" bukan koordinat yang valid');
+      if (!cs) fail(what + ': "' + tokens[j] + '" is not a valid coordinate');
       comps = comps.concat(cs); j++;
     }
-    if (comps.length > n) fail(what + ': koordinat kelebihan di "' + tokens[j - 1] + '"');
+    if (comps.length > n) fail(what + ': too many coordinates at "' + tokens[j - 1] + '"');
     return { comps: comps, next: j };
   }
   function compact(comps) {
-    // gabung tanpa spasi bila semua komponen berawalan ~ atau ^
+    // join without spaces when every component starts with ~ or ^
     var allPre = comps.every(function (c) { return c.t !== 'abs'; });
     return comps.map(function (c) { return c.src; }).join(allPre ? '' : ' ');
   }
 
   /* ---------- selector ---------- */
   function parseSel(tok, what) {
-    if (!tok) fail(what + ': selector hilang');
+    if (!tok) fail(what + ': selector is missing');
     var m = /^@([pasren])(?:\[(.*)\])?$/.exec(tok);
-    if (!m) fail(what + ': "' + tok + '" bukan selector (contoh @e[name=a], @p, @s)');
+    if (!m) fail(what + ': "' + tok + '" is not a selector (e.g. @e[name=a], @p, @s)');
     var sel = { base: m[1], args: [], raw: tok };
     if (m[2] !== undefined && m[2].trim() !== '') {
       var parts = [], cur = '', q = false;
@@ -225,19 +243,19 @@ button,input,select{font-family:inherit}
       parts.push(cur);
       parts.forEach(function (p) {
         var kv = /^\s*([a-z_]+)\s*=\s*(.*?)\s*$/.exec(p);
-        if (!kv) fail(what + ': argumen selector "' + p.trim() + '" tidak valid');
+        if (!kv) fail(what + ': invalid selector argument "' + p.trim() + '"');
         var key = kv[1], val = kv[2], neg = false;
         if (val[0] === '!') { neg = true; val = val.slice(1); }
         if (val.length > 1 && val[0] === '"' && val[val.length - 1] === '"') val = val.slice(1, -1);
-        if (['name', 'type', 'tag', 'r', 'rm', 'c'].indexOf(key) < 0) fail(what + ': argumen selector "' + key + '" belum didukung (ada: name, type, tag, r, rm, c)');
-        if (['r', 'rm', 'c'].indexOf(key) >= 0 && (neg || isNaN(parseFloat(val)))) fail(what + ': "' + key + '" harus angka');
+        if (['name', 'type', 'tag', 'r', 'rm', 'c'].indexOf(key) < 0) fail(what + ': selector argument "' + key + '" is not supported (available: name, type, tag, r, rm, c)');
+        if (['r', 'rm', 'c'].indexOf(key) >= 0 && (neg || isNaN(parseFloat(val)))) fail(what + ': "' + key + '" must be a number');
         sel.args.push({ key: key, val: val, neg: neg });
       });
     }
     return sel;
   }
 
-  /* ---------- parser subcommand ---------- */
+  /* ---------- subcommand parser ---------- */
   function parseSubs(tokens, startAt) {
     var nodes = [], i = startAt || 0;
     while (i < tokens.length) {
@@ -251,7 +269,7 @@ button,input,select{font-family:inherit}
         if (tokens[i + 1] === 'as') { nodes.push({ k: 'rotated_as', sel: parseSel(tokens[i + 2], 'rotated as') }); i += 3; }
         else {
           var rr = readComps(tokens, i + 1, 2, 'rotated');
-          rr.comps.forEach(function (c) { if (c.t === 'loc') fail('rotated: tidak boleh memakai ^'); });
+          rr.comps.forEach(function (c) { if (c.t === 'loc') fail('rotated: ^ is not allowed here'); });
           nodes.push({ k: 'rotated', c: rr.comps }); i = rr.next;
         }
       } else if (t === 'facing') {
@@ -262,26 +280,26 @@ button,input,select{font-family:inherit}
         } else { var rf = readComps(tokens, i + 1, 3, 'facing'); nodes.push({ k: 'facing', c: rf.comps }); i = rf.next; }
       } else if (t === 'align') {
         var ax = tokens[i + 1] || '';
-        if (!/^[xyz]+$/.test(ax)) fail('align: sumbu harus berisi x, y, z (contoh: align xyz)');
+        if (!/^[xyz]+$/.test(ax)) fail('align: axes must be made of x, y, z (e.g. align xyz)');
         nodes.push({ k: 'align', axes: ax }); i += 2;
       } else if (t === 'anchored') {
-        fail('anchored belum didukung di editor ini');
+        fail('anchored is not supported in this editor');
       } else if (t === 'if' || t === 'unless') {
-        if (tokens[i + 1] !== 'entity') fail(t + ': baru "' + t + ' entity <selector>" yang didukung');
+        if (tokens[i + 1] !== 'entity') fail(t + ': only "' + t + ' entity <selector>" is supported');
         nodes.push({ k: t, sel: parseSel(tokens[i + 2], t + ' entity') }); i += 3;
-      } else fail('subperintah tidak dikenal: "' + t + '"');
+      } else fail('unknown subcommand: "' + t + '"');
     }
     return { nodes: nodes, next: i };
   }
   function parseChip(text) {
     var toks = splitTokens(text.trim());
-    if (!toks.length) fail('subperintah kosong');
+    if (!toks.length) fail('empty subcommand');
     if (toks[0] === 'execute') toks.shift();
     var r = parseSubs(toks, 0);
-    if (r.next < toks.length) fail('"run" tidak boleh ada di sini (bagian akhirnya sudah tetap)');
+    if (r.next < toks.length) fail('"run" cannot be used here (the ending is fixed)');
     return r.nodes;
   }
-  /* pecah perintah penuh "execute ... run particle ..." menjadi chip subperintah */
+  /* split a full command "execute ... run particle ..." into subcommand chips */
   function splitCommand(text) {
     var toks = splitTokens(text.trim().replace(/^\//, ''));
     if (toks[0] === 'execute') toks.shift();
@@ -304,10 +322,10 @@ button,input,select{font-family:inherit}
     }
     if (t === 'align' || t === 'anchored') return { next: i + 2 };
     if (t === 'if' || t === 'unless') return { next: i + 3 };
-    fail('subperintah tidak dikenal: "' + t + '"');
+    fail('unknown subcommand: "' + t + '"');
   }
 
-  /* rapikan chip: koordinat ~ ^ ditulis tanpa spasi (~~2~, ^^^1.25); satu teks boleh berisi beberapa subperintah */
+  /* tidy a chip: ~ ^ coordinates are written without spaces (~~2~, ^^^1.25); one text may hold several subcommands */
   function normalizeChip(text) {
     var toks = splitTokens(String(text).trim());
     if (toks[0] === 'execute') toks.shift();
@@ -317,7 +335,7 @@ button,input,select{font-family:inherit}
       var isCoord = (k === 'positioned' && seg[1] !== 'as') || (k === 'facing' && seg[1] !== 'entity') || (k === 'rotated' && seg[1] !== 'as');
       if (isCoord) {
         var comps = [];
-        for (var j = 1; j < seg.length; j++) comps = comps.concat(splitComps(seg[j]) || fail(k + ': "' + seg[j] + '" bukan koordinat'));
+        for (var j = 1; j < seg.length; j++) comps = comps.concat(splitComps(seg[j]) || fail(k + ': "' + seg[j] + '" is not a coordinate'));
         seg = [k, compact(comps)];
       }
       out.push(seg.join(' ')); i = one.next;
@@ -325,7 +343,24 @@ button,input,select{font-family:inherit}
     return out;
   }
 
-  /* ---------- koordinat -> posisi ---------- */
+  /* three coordinates from one text ("~~~", "^^2^", "~ ~ 9", "1 2 3"); throws when invalid */
+  function readCoords3(text, what) {
+    var toks = splitTokens(String(text).trim()), r = readComps(toks, 0, 3, what);
+    if (r.next < toks.length) fail(what + ': unexpected "' + toks[r.next] + '"');
+    return r.comps;
+  }
+  function normalizeCoords(text) { return compact(readCoords3(text, 'particle')); }
+  /* the part after "run": "particle minecraft:endrod <xyz>", "minecraft:endrod <xyz>" or "particle <any id> <xyz>" -> compact coords */
+  function parseRun(text) {
+    var toks = splitTokens(String(text).trim());
+    if (toks[0] === 'particle') toks.shift();
+    var nm = toks.shift() || '';
+    // any particle id is accepted (every particle is drawn as a red ball); the editor always prints minecraft:endrod
+    if (!/^[a-z0-9_.]+(:[a-z0-9_.]+)?$/i.test(nm)) fail('expected "run particle minecraft:endrod <x y z>"');
+    return toks.length ? normalizeCoords(toks.join(' ')) : '~~~';
+  }
+
+  /* ---------- coordinates -> position ---------- */
   function vecs(yaw, pitch) {
     var y = yaw * D2R, p = pitch * D2R;
     var f = [-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)];
@@ -336,7 +371,7 @@ button,input,select{font-family:inherit}
   function resolvePos(comps, ctx) {
     var kinds = {}; comps.forEach(function (c) { kinds[c.t] = 1; });
     if (kinds.loc) {
-      if (kinds.rel || kinds.abs) fail('koordinat: ^ tidak boleh dicampur dengan ~ atau angka biasa');
+      if (kinds.rel || kinds.abs) fail('coordinates: ^ cannot be mixed with ~ or plain numbers');
       var v = vecs(ctx.yaw, ctx.pitch), L = comps[0].v, U = comps[1].v, F = comps[2].v;
       return [ctx.pos[0] + L * v.l[0] + U * v.u[0] + F * v.f[0],
               ctx.pos[1] + L * v.l[1] + U * v.u[1] + F * v.f[1],
@@ -344,12 +379,12 @@ button,input,select{font-family:inherit}
     }
     return comps.map(function (c, i) {
       if (c.t === 'rel') return ctx.pos[i] + c.v;
-      return c.v + (c.int && i !== 1 ? 0.5 : 0);   // angka bulat = tengah blok pada x dan z
+      return c.v + (c.int && i !== 1 ? 0.5 : 0);   // whole number = block centre on x and z
     });
   }
   function wrap180(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
 
-  /* ---------- selector -> entity ---------- */
+  /* ---------- selector -> entities ---------- */
   function dist(a, b) { var dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2]; return Math.sqrt(dx * dx + dy * dy + dz * dz); }
   function entPos(e) { return [e.x, e.y, e.z]; }
   function resolveSel(sel, ctx, scene) {
@@ -382,7 +417,7 @@ button,input,select{font-family:inherit}
     return list;
   }
 
-  /* ---------- eksekusi satu node ---------- */
+  /* ---------- execute one node ---------- */
   function applyNode(n, ctx, scene) {
     var out = [];
     function copy(o) { return { pos: o.pos ? o.pos.slice() : ctx.pos.slice(), yaw: o.yaw != null ? o.yaw : ctx.yaw, pitch: o.pitch != null ? o.pitch : ctx.pitch, ex: o.ex !== undefined ? o.ex : ctx.ex }; }
@@ -408,7 +443,7 @@ button,input,select{font-family:inherit}
         out.push(copy({ pos: np })); break;
       case 'if': if (resolveSel(n.sel, ctx, scene).length > 0) out.push(copy({})); break;
       case 'unless': if (resolveSel(n.sel, ctx, scene).length === 0) out.push(copy({})); break;
-      default: fail('node tidak dikenal ' + n.k);
+      default: fail('unknown node ' + n.k);
     }
     return out;
   }
@@ -419,18 +454,22 @@ button,input,select{font-family:inherit}
     return { pos: ctx.pos.slice(), yaw: yaw, pitch: pitch, ex: ctx.ex };
   }
 
-  /* ---------- jalankan seluruh rantai ----------
-     chips: array string subperintah; scene: {entities:[{id,kind,name,tags,x,y,z,yaw,pitch}]}
-     start: {pos:[x,y,z], yaw, pitch}  ; runCoords: string koordinat partikel (default "~~~")           */
+  /* ---------- run the whole chain ----------
+     chips: array of subcommand strings; scene: {entities:[{id,kind,name,tags,x,y,z,yaw,pitch}]}
+     start: {pos:[x,y,z], yaw, pitch}  ; opts.runCoords: particle coordinate string (default "~~~")           */
   function run(chips, scene, start, opts) {
     opts = opts || {};
     var limit = opts.limit || 20000, nextId = 1;
     var root = { pos: start.pos.slice(), yaw: start.yaw || 0, pitch: start.pitch || 0, ex: null };
-    var trace = [{ chip: -1, label: 'mulai', items: [{ id: 0, parent: -1, from: null, to: root }] }];
+    var trace = [{ chip: -1, label: 'start', items: [{ id: 0, parent: -1, from: null, to: root }] }];
     var alive = [{ id: 0, ctx: root }];
     var error = null, truncated = false;
-    var parsed = chips.map(function (c) { try { return { nodes: parseChip(c) }; } catch (e) { return { err: e.userMessage || String(e) }; } });
+    var parsed = chips.map(function (c) {
+      if (String(c).trim() === '') return { blank: true };
+      try { return { nodes: parseChip(c) }; } catch (e) { return { err: e.userMessage || String(e) }; }
+    });
     for (var ci = 0; ci < chips.length; ci++) {
+      if (parsed[ci].blank) continue;                       // an empty chip is ignored (no step)
       if (parsed[ci].err) { error = { chip: ci, msg: parsed[ci].err }; break; }
       var items = [], nextAlive = [];
       for (var bi = 0; bi < alive.length; bi++) {
@@ -445,20 +484,22 @@ button,input,select{font-family:inherit}
       if (error) break;
       trace.push({ chip: ci, label: chips[ci], items: items });
       alive = nextAlive;
-      if (truncated) { error = { chip: ci, msg: 'terlalu banyak cabang (lebih dari ' + limit + '); dihentikan di sini' }; break; }
+      if (truncated) { error = { chip: ci, msg: 'too many branches (more than ' + limit + '); stopped here' }; break; }
       if (!alive.length) break;
     }
     var particles = [];
     if (!error) {
-      var rc = readComps(splitTokens(opts.runCoords || '~~~'), 0, 3, 'particle').comps;
-      var items2 = [];
-      alive.forEach(function (b) { var pp = resolvePos(rc, b.ctx); particles.push({ pos: pp, branch: b.id }); items2.push({ id: nextId++, parent: b.id, from: b.ctx, to: { pos: pp, yaw: b.ctx.yaw, pitch: b.ctx.pitch, ex: b.ctx.ex }, particle: true }); });
-      trace.push({ chip: chips.length, label: 'run particle', items: items2 });
+      try {
+        var rc = readCoords3(opts.runCoords == null || String(opts.runCoords).trim() === '' ? '~~~' : opts.runCoords, 'particle');
+        var items2 = [];
+        alive.forEach(function (b) { var pp = resolvePos(rc, b.ctx); particles.push({ pos: pp, branch: b.id }); items2.push({ id: nextId++, parent: b.id, from: b.ctx, to: { pos: pp, yaw: b.ctx.yaw, pitch: b.ctx.pitch, ex: b.ctx.ex }, particle: true }); });
+        trace.push({ chip: chips.length, label: 'run particle', items: items2 });
+      } catch (e) { error = { chip: chips.length, particle: true, msg: e.userMessage || String(e) }; particles = []; }
     }
     return { trace: trace, particles: particles, error: error, truncated: truncated };
   }
 
-  /* ---------- aturan posisi absolut untuk kolom Pos (angka bulat = tengah blok pada x dan z) ---------- */
+  /* ---------- absolute position rule for the Pos boxes (whole number = block centre on x and z) ---------- */
   function effPos(raw) {
     var o = [0, 0, 0];
     for (var i = 0; i < 3; i++) {
@@ -469,11 +510,11 @@ button,input,select{font-family:inherit}
     return o;
   }
 
-  return { normalizeChip: normalizeChip, splitTokens: splitTokens, splitComps: splitComps, compact: compact, parseChip: parseChip, splitCommand: splitCommand,
+  return { normalizeCoords: normalizeCoords, parseRun: parseRun, normalizeChip: normalizeChip, splitTokens: splitTokens, splitComps: splitComps, compact: compact, parseChip: parseChip, splitCommand: splitCommand,
            run: run, effPos: effPos, resolveSel: resolveSel, parseSel: parseSel, vecs: vecs, wrap180: wrap180, SUB_WORDS: SUB_WORDS, EYE: EYE };
 });
 
-/* Model 3D: armor stand, player, block, boat (gltf). Semua mesh = Float32Array [x,y,z,u,v,shade] per vertex, satuan blok (1 = 16 px). */
+/* 3D models: armor stand, player, block, boat (gltf). Every mesh = Float32Array [x,y,z,u,v,shade] per vertex, in block units (1 = 16 px). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Models = factory();
@@ -483,9 +524,9 @@ button,input,select{font-family:inherit}
 
   function shadeN(nx, ny, nz) { return 0.6 * nx * nx + 0.8 * nz * nz + (ny > 0 ? 1 : 0.5) * ny * ny; }
 
-  /* kotak dengan UV kotak Minecraft. Depan model = +z (entity yaw 0 menghadap selatan), kanan entity = -x. */
+  /* box with Minecraft box UVs. Model front = +z (entity at yaw 0 faces south), the entity's right side = -x. */
   function pushQuad(out, P, UV, shade, TW, TH) {
-    // P: TL,TR,BR,BL ; UV: [u,v] untuk tiap sudut (piksel)
+    // P: TL,TR,BR,BL ; UV: [u,v] for each corner (pixels)
     var order = [0, 1, 2, 0, 2, 3];
     for (var i = 0; i < 6; i++) {
       var k = order[i];
@@ -502,54 +543,54 @@ button,input,select{font-family:inherit}
       if (flipV) { var t2 = c2; c2 = d; d = t2; }
       return [[a, c2], [b, c2], [b, d], [a, d]];                 // TL,TR,BR,BL
     }
-    // wilayah sisi kanan/kiri entity (tukar bila mirror)
+    // UV regions of the entity's right/left side (swapped when mirrored)
     var uRight = u, uLeft = u + sz + sx;
     var uMinusX = mir ? uLeft : uRight, uPlusX = mir ? uRight : uLeft;
-    // +z depan
+    // +z front
     pushQuad(out, [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], rect(u + sz, v + sz, sx, sy, mir), shadeN(0, 0, 1), TW, TH);
-    // -z belakang
+    // -z back
     pushQuad(out, [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]], rect(u + 2 * sz + sx, v + sz, sx, sy, mir), shadeN(0, 0, -1), TW, TH);
     // -x
     pushQuad(out, [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], rect(uMinusX, v + sz, sz, sy, mir), shadeN(-1, 0, 0), TW, TH);
     // +x
     pushQuad(out, [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], rect(uPlusX, v + sz, sz, sy, mir), shadeN(1, 0, 0), TW, TH);
-    // atas
+    // top
     pushQuad(out, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], rect(u + sz, v, sx, sz, mir), 1, TW, TH);
-    // bawah
+    // bottom
     pushQuad(out, [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], rect(u + sz + sx, v, sx, sz, mir), 0.5, TW, TH);
   }
   function fromCubes(cubes, TW, TH) { var out = []; cubes.forEach(function (c) { boxCube(out, c, TW, TH); }); return new Float32Array(out); }
 
-  /* ---- armor_stand: geometry.armor_stand (Mojang bedrock-samples), tekstur 64x64 ---- */
+  /* ---- armor_stand: geometry.armor_stand (Mojang bedrock-samples), 64x64 texture ---- */
   var ARMOR_STAND = [
     { origin: [-6, 0, -6], size: [12, 1, 12], uv: [0, 32] },                      // baseplate
     { origin: [-6, 21, -1.5], size: [12, 3, 3], uv: [0, 26] },                    // body
     { origin: [-3, 14, -1], size: [2, 7, 2], uv: [16, 0] },
     { origin: [1, 14, -1], size: [2, 7, 2], uv: [48, 16] },
     { origin: [-4, 12, -1], size: [8, 2, 2], uv: [0, 48] },
-    { origin: [-1, 24, -1], size: [2, 7, 2], uv: [0, 0] },                        // head (bone hat disembunyikan: hanya tampil bila memakai helm)
+    { origin: [-1, 24, -1], size: [2, 7, 2], uv: [0, 0] },                        // head (the hat bone is hidden: it only shows with a helmet)
     { origin: [5, 12, -1], size: [2, 12, 2], uv: [32, 16], mirror: true },        // leftarm
     { origin: [0.9, 1, -1], size: [2, 11, 2], uv: [40, 16], mirror: true },       // leftleg
     { origin: [-7, 12, -1], size: [2, 12, 2], uv: [24, 0] },                      // rightarm
     { origin: [-2.9, 1, -1], size: [2, 11, 2], uv: [8, 0] }                       // rightleg
   ];
-  /* ---- player (humanoid.custom.geo.json), skin 64x64, lengan 4 px ---- */
+  /* ---- player (humanoid.custom.geo.json), 64x64 skin, 4 px arms ---- */
   var PLAYER = [
     { origin: [-4, 12, -2], size: [8, 12, 4], uv: [16, 16] },                     // body
-    { origin: [-4, 24, -4], size: [8, 8, 8], uv: [0, 0] },                        // head
+    { origin: [-4, 24, -4], size: [8, 8, 8], uv: [0, 0], head: true },            // head
     { origin: [4, 12, -2], size: [4, 12, 4], uv: [32, 48] },                      // leftArm
     { origin: [-8, 12, -2], size: [4, 12, 4], uv: [40, 16] },                     // rightArm
     { origin: [-0.1, 0, -2], size: [4, 12, 4], uv: [16, 48] },                    // leftLeg
     { origin: [-3.9, 0, -2], size: [4, 12, 4], uv: [0, 16] },                     // rightLeg
     { origin: [-4, 12, -2], size: [8, 12, 4], uv: [16, 32], inflate: 0.25 },      // jacket
-    { origin: [-4, 24, -4], size: [8, 8, 8], uv: [32, 0], inflate: 0.5 },         // hat
+    { origin: [-4, 24, -4], size: [8, 8, 8], uv: [32, 0], inflate: 0.5, head: true }, // hat
     { origin: [4, 12, -2], size: [4, 12, 4], uv: [48, 48], inflate: 0.25 },       // leftSleeve
     { origin: [-8, 12, -2], size: [4, 12, 4], uv: [40, 32], inflate: 0.25 },      // rightSleeve
     { origin: [-0.1, 0, -2], size: [4, 12, 4], uv: [0, 48], inflate: 0.25 },      // leftPants
     { origin: [-3.9, 0, -2], size: [4, 12, 4], uv: [0, 32], inflate: 0.25 }       // rightPants
   ];
 
-  /* ---- block (fmbeedit.html): kubus 16, atlas 64x64, pusat di tengah blok ---- */
+  /* ---- block (fmbeedit.html): 16-unit cube, 64x64 atlas, centred in the block ---- */
   var BLOCK_FACES = [
     { n: [0, 0, -1], uv: [16, 0, 16, 16], c: [[8, 8, -8], [-8, 8, -8], [-8, -8, -8], [8, -8, -8]], s: 0.8 },
     { n: [0, 0, 1], uv: [48, 0, 16, 16], c: [[-8, 8, 8], [8, 8, 8], [8, -8, 8], [-8, -8, 8]], s: 0.8 },
@@ -563,14 +604,14 @@ button,input,select{font-family:inherit}
     BLOCK_FACES.forEach(function (f) {
       var u0 = f.uv[0], v0 = f.uv[1], w = f.uv[2], h = f.uv[3];
       var UV = [[u0, v0], [u0 + w, v0], [u0 + w, v0 + h], [u0, v0 + h]];
-      // pusat kubus (0,8,0) -> kubus menempati y 0..16 ; geser agar pusat di (8,8,8) (pojok blok di 0,0,0)
+      // cube centre (0,8,0) -> the cube spans y 0..16 ; shift so the centre is at (8,8,8) (block corner at 0,0,0)
       var P = f.c.map(function (p) { return [p[0] + 8, p[1] + 8, p[2] + 8]; });
       pushQuad(out, P, UV, f.s, 64, 64);
     });
     return new Float32Array(out);
   }
 
-  /* ---- gltf (Boat.gltf, ekspor Blockbench; satuan = blok) ---- */
+  /* ---- gltf (Boat.gltf, Blockbench export; unit = block) ---- */
   function b64ToBytes(b64) {
     if (typeof atob === 'function') { var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
     var b = Buffer.from(b64, 'base64'); return new Uint8Array(b.buffer, b.byteOffset, b.length);
@@ -635,6 +676,10 @@ button,input,select{font-family:inherit}
     STRIDE: STRIDE,
     armorStandMesh: function () { return fromCubes(ARMOR_STAND, 64, 64); },
     playerMesh: function () { return fromCubes(PLAYER, 64, 64); },
+    /* the head (head + hat layer) is a separate mesh so it can pitch around the neck, pivot [0,24,0] px = 1.5 blocks */
+    playerBodyMesh: function () { return fromCubes(PLAYER.filter(function (c) { return !c.head; }), 64, 64); },
+    playerHeadMesh: function () { return fromCubes(PLAYER.filter(function (c) { return c.head; }), 64, 64); },
+    HEAD_PIVOT_Y: 24 / 16,
     blockMesh: blockMesh,
     gltfMesh: gltfMesh,
     bounds: bounds,
@@ -642,7 +687,7 @@ button,input,select{font-family:inherit}
   };
 });
 
-/* Renderer WebGL kecil: mesh bertekstur, garis, bola partikel (point sprite), kamera orbit. */
+/* Small WebGL renderer: textured meshes, lines, particle balls (point sprites), orbit camera. */
 (function (root) {
   'use strict';
   var M = {
@@ -655,7 +700,7 @@ button,input,select{font-family:inherit}
       var y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
       return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
     },
-    /* model: T(pos) * Ry(-yaw) * Rx(pitch)   (yaw/pitch derajat Minecraft) */
+    /* model: T(pos) * Ry(-yaw) * Rx(pitch)   (yaw/pitch in Minecraft degrees) */
     model: function (px, py, pz, yawDeg, pitchDeg) {
       var ty = -yawDeg * Math.PI / 180, tp = pitchDeg * Math.PI / 180;
       var cy = Math.cos(ty), sy = Math.sin(ty), cp = Math.cos(tp), sp = Math.sin(tp);
@@ -676,7 +721,7 @@ button,input,select{font-family:inherit}
 
   function Renderer(canvas) {
     var gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) || canvas.getContext('experimental-webgl');
-    if (!gl) throw new Error('WebGL tidak tersedia');
+    if (!gl) throw new Error('WebGL is not available');
     this.gl = gl; this.canvas = canvas;
     this.cam = { target: [0.5, 1, 0.5], yaw: 35, pitch: 24, dist: 9 };
     this.bg = [1, 1, 1, 1];
@@ -750,7 +795,7 @@ button,input,select{font-family:inherit}
     gl.drawArrays(gl.LINES, 0, n);
     if (noDepth) gl.enable(gl.DEPTH_TEST);
   };
-  /* data: [x,y,z,r,g,b,a,size]*n ; size>0 = radius dunia (bola), size<0 = piksel (titik datar) */
+  /* data: [x,y,z,r,g,b,a,size]*n ; size>0 = world radius (ball), size<0 = pixels (flat dot) */
   Renderer.prototype.drawPoints = function (data, n, noDepth) {
     if (!n) return; var gl = this.gl, P = this.progPt; if (noDepth) gl.disable(gl.DEPTH_TEST); gl.useProgram(P.p); this._enable(3);
     gl.uniformMatrix4fv(P.u.uVP, false, new Float32Array(this.VP));
@@ -760,7 +805,7 @@ button,input,select{font-family:inherit}
     gl.drawArrays(gl.POINTS, 0, n);
     if (noDepth) gl.enable(gl.DEPTH_TEST);
   };
-  /* proyeksikan titik dunia ke piksel CSS; ok=false jika di belakang kamera */
+  /* project a world point to CSS pixels; ok=false when it is behind the camera */
   Renderer.prototype.project = function (p) {
     var m = this.VP, x = p[0], y = p[1], z = p[2];
     var cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -771,13 +816,13 @@ button,input,select{font-family:inherit}
 })(this);
 
 window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF exporter"},"scenes":[{"nodes":[17],"name":"blockbench_export"}],"scene":0,"nodes":[{"translation":[0.0625,-0.8125,0],"name":"cube","mesh":0},{"translation":[0,-0.8125,0],"name":"cube","mesh":1},{"translation":[0,-0.375,0],"name":"cube","mesh":2},{"rotation":[-0.23911761839433446,0.0990457605412876,-0.3696438106143861,0.8923991008325228],"translation":[-0.125,0.1875,1],"name":"boat_oar_L","children":[0,1,2]},{"translation":[0.1875,-0.8125,0],"name":"cube","mesh":3},{"translation":[0,-0.8125,0],"name":"cube","mesh":4},{"translation":[0,-0.375,0],"name":"cube","mesh":5},{"rotation":[-0.23911761839433446,-0.09904576054128768,0.3696438106143861,0.8923991008325228],"translation":[1.25,0.1875,1],"name":"boat_oar_R","children":[4,5,6]},{"translation":[1,-0.375,1.75],"name":"cube","mesh":6},{"translation":[0,-0.1875,0.9375],"name":"cube","mesh":7},{"translation":[1.125,-0.1875,0.9375],"name":"cube","mesh":8},{"translation":[0.5625,-0.1875,0],"name":"cube","mesh":9},{"translation":[0.5625,-0.1875,1.875],"name":"cube","mesh":10},{"name":"cube","mesh":11},{"translation":[1.0625,0,0],"name":"cube","mesh":12},{"name":"Boat_osn","children":[8,9,10,11,12,13,14]},{"translation":[-0.5625,0.25,-0.9375],"name":"Boat","children":[3,7,15]},{"children":[16]}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":288,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":576,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":768,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":840,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":1128,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":1416,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":1608,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":1680,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":1968,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":2256,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":2448,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":2520,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":2808,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":3096,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":3288,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":3360,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":3648,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":3936,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":4128,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":4200,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":4488,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":4776,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":4968,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":5040,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":5328,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":5616,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":5808,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":5880,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":6168,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":6456,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":6648,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":6720,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":7008,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":7296,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":7488,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":7560,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":7848,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":8136,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":8328,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":8400,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":8688,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":8976,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":9168,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":9240,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":9528,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":9816,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":10008,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":10080,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":10368,"byteLength":288,"target":34962,"byteStride":12},{"buffer":0,"byteOffset":10656,"byteLength":192,"target":34962,"byteStride":8},{"buffer":0,"byteOffset":10848,"byteLength":72,"target":34963}],"buffers":[{"byteLength":10920,"uri":"data:application/octet-stream;base64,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AACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAOQAgYD4A4F8+ACBgPgAAADkA4Hc+AOBfPgDgdz4AELA+ACBgPgD4Dz8AIGA+ABCwPgDgdz4A+A8/AOB3PgDwrz4A4F8+ACBgPgDgXz4A8K8+AAAAOQAgYD4AAAA5APDvPgAAADkAELA+AAAAOQDw7z4A4F8+ABCwPgDgXz4ACBA/ACBgPgD4Lz8AIGA+AAgQPwDgdz4A+C8/AOB3PgAgYD4AIGA+APCvPgAgYD4AIGA+AOB3PgDwrz4A4Hc+AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAACAPQAAwD4AAGA/AACAPQAAwD4AAGC/AACAPQAAAAAAAGA/AACAPQAAAAAAAGC/AACAvQAAwD4AAGC/AACAvQAAwD4AAGA/AACAvQAAAAAAAGC/AACAvQAAAAAAAGA/AACAvQAAwD4AAGC/AACAPQAAwD4AAGC/AACAvQAAwD4AAGA/AACAPQAAwD4AAGA/AACAvQAAAAAAAGA/AACAPQAAAAAAAGA/AACAvQAAAAAAAGC/AACAPQAAAAAAAGC/AACAvQAAwD4AAGA/AACAPQAAwD4AAGA/AACAvQAAAAAAAGA/AACAPQAAAAAAAGA/AACAPQAAwD4AAGC/AACAvQAAwD4AAGC/AACAPQAAAAAAAGC/AACAvQAAAAAAAGC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAOQAQ8D4A4F8+ABDwPgAAADkA+AM/AOBfPgD4Az8AIHA+ABDwPgDw5z4AEPA+ACBwPgD4Az8A8Oc+APgDPwDgbz4A8O8+ACBgPgDw7z4A4G8+ABCAPgAgYD4AEIA+AOB/PgAQgD4AIHA+ABCAPgDgfz4A8O8+ACBwPgDw7z4AEOg+ABDwPgDw7z4AEPA+ABDoPgD4Az8A8O8+APgDPwAgYD4AEPA+AOBvPgAQ8D4AIGA+APgDPwDgbz4A+AM/AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAACAPQAAwD4AAGA/AACAPQAAwD4AAGC/AACAPQAAAAAAAGA/AACAPQAAAAAAAGC/AACAvQAAwD4AAGC/AACAvQAAwD4AAGA/AACAvQAAAAAAAGC/AACAvQAAAAAAAGA/AACAvQAAwD4AAGC/AACAPQAAwD4AAGC/AACAvQAAwD4AAGA/AACAPQAAwD4AAGA/AACAvQAAAAAAAGA/AACAPQAAAAAAAGA/AACAvQAAAAAAAGC/AACAPQAAAAAAAGC/AACAvQAAwD4AAGA/AACAPQAAwD4AAGA/AACAvQAAAAAAAGA/AACAPQAAAAAAAGA/AACAPQAAwD4AAGC/AACAvQAAwD4AAGC/AACAPQAAAAAAAGC/AACAvQAAAAAAAGC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/ABD0PgAQ8D4A+DE/ABDwPgAQ9D4A+AM/APgxPwD4Az8ACDY/ABDwPgD4bT8AEPA+AAg2PwD4Az8A+G0/APgDPwD4NT8A8O8+AAgyPwDw7z4A+DU/ABCAPgAIMj8AEIA+APg5PwAQgD4ACDY/ABCAPgD4OT8A8O8+AAg2PwDw7z4ACG4/ABDwPgD4cT8AEPA+AAhuPwD4Az8A+HE/APgDPwAIMj8AEPA+APg1PwAQ8D4ACDI/APgDPwD4NT8A+AM/AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAAAAPwAAwD4AAIA9AAAAPwAAwD4AAIC9AAAAPwAAAAAAAIA9AAAAPwAAAAAAAIC9AAAAvwAAwD4AAIC9AAAAvwAAwD4AAIA9AAAAvwAAAAAAAIC9AAAAvwAAAAAAAIA9AAAAvwAAwD4AAIC9AAAAPwAAwD4AAIC9AAAAvwAAwD4AAIA9AAAAPwAAwD4AAIA9AAAAvwAAAAAAAIA9AAAAPwAAAAAAAIA9AAAAvwAAAAAAAIC9AAAAPwAAAAAAAIC9AAAAvwAAwD4AAIA9AAAAPwAAwD4AAIA9AAAAvwAAAAAAAIA9AAAAPwAAAAAAAIA9AAAAPwAAwD4AAIC9AAAAvwAAwD4AAIC9AAAAPwAAAAAAAIC9AAAAvwAAAAAAAIC9AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAOQAICj8AAH48AAgKPwAAADkA+BU/AAB+PAD4FT8AIBA+AAgKPwDgHz4ACAo/ACAQPgD4FT8A4B8+APgVPwDgDz4A+Ak/AACBPAD4CT8A4A8+AAgGPwAAgTwACAY/APCHPgAIBj8AIBA+AAgGPwDwhz4A+Ak/ACAQPgD4CT8AICA+AAgKPwDwjz4ACAo/ACAgPgD4FT8A8I8+APgVPwAAgTwACAo/AOAPPgAICj8AAIE8APgVPwDgDz4A+BU/AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAAAAPwAAwD4AAIA9AAAAPwAAwD4AAIC9AAAAPwAAAAAAAIA9AAAAPwAAAAAAAIC9AAAAvwAAwD4AAIC9AAAAvwAAwD4AAIA9AAAAvwAAAAAAAIC9AAAAvwAAAAAAAIA9AAAAvwAAwD4AAIC9AAAAPwAAwD4AAIC9AAAAvwAAwD4AAIA9AAAAPwAAwD4AAIA9AAAAvwAAAAAAAIA9AAAAPwAAAAAAAIA9AAAAvwAAAAAAAIC9AAAAPwAAAAAAAIC9AAAAvwAAwD4AAIA9AAAAPwAAwD4AAIA9AAAAvwAAAAAAAIA9AAAAPwAAAAAAAIA9AAAAPwAAwD4AAIC9AAAAvwAAwD4AAIC9AAAAPwAAAAAAAIC9AAAAvwAAAAAAAIC9AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/ABCUPgAICj8A8Js+AAgKPwAQlD4A+BU/APCbPgD4FT8AENw+AAgKPwDw4z4ACAo/ABDcPgD4FT8A8OM+APgVPwDw2z4A+Ak/ABCcPgD4CT8A8Ns+AAgGPwAQnD4ACAY/APgNPwAIBj8AENw+AAgGPwD4DT8A+Ak/ABDcPgD4CT8AEOQ+AAgKPwD4ET8ACAo/ABDkPgD4FT8A+BE/APgVPwAQnD4ACAo/APDbPgAICj8AEJw+APgVPwDw2z4A+BU/AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAACAPQAAQD4AAIA9AACAPQAAQD4AAIC9AACAPQAAQL4AAIA9AACAPQAAQL4AAIC9AAAAAAAAQD4AAIC9AAAAAAAAQD4AAIA9AAAAAAAAQL4AAIC9AAAAAAAAQL4AAIA9AAAAAAAAQD4AAIC9AACAPQAAQD4AAIC9AAAAAAAAQD4AAIA9AACAPQAAQD4AAIA9AAAAAAAAQL4AAIA9AACAPQAAQL4AAIA9AAAAAAAAQL4AAIC9AACAPQAAQL4AAIC9AAAAAAAAQD4AAIA9AACAPQAAQD4AAIA9AAAAAAAAQL4AAIA9AACAPQAAQL4AAIA9AACAPQAAQD4AAIC9AAAAAAAAQD4AAIC9AACAPQAAQL4AAIC9AAAAAAAAQL4AAIC9AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AIBAPQBAoD0AgH89AECgPQCAQD0AwP89AIB/PQDA/z0AQJA9AECgPQDArz0AQKA9AECQPQDA/z0AwK89AMD/PQDAjz0AwJ89AECAPQDAnz0AwI89AECAPQBAgD0AQIA9AMCfPQBAgD0AQJA9AECAPQDAnz0AwJ89AECQPQDAnz0AQLA9AECgPQDAvz0AQKA9AECwPQDA/z0AwL89AMD/PQBAgD0AQKA9AMCPPQBAoD0AQIA9AMD/PQDAjz0AwP89AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUAAACAPQAAQD4AAIA9AACAPQAAQD4AAIC9AACAPQAAQL4AAIA9AACAPQAAQL4AAIC9AAAAAAAAQD4AAIC9AAAAAAAAQD4AAIA9AAAAAAAAQL4AAIC9AAAAAAAAQL4AAIA9AAAAAAAAQD4AAIC9AACAPQAAQD4AAIC9AAAAAAAAQD4AAIA9AACAPQAAQD4AAIA9AAAAAAAAQL4AAIA9AACAPQAAQL4AAIA9AAAAAAAAQL4AAIC9AACAPQAAQL4AAIC9AAAAAAAAQD4AAIA9AACAPQAAQD4AAIA9AAAAAAAAQL4AAIA9AACAPQAAQL4AAIA9AACAPQAAQD4AAIC9AAAAAAAAQD4AAIC9AACAPQAAQL4AAIC9AAAAAAAAQL4AAIC9AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AIBAPQAAgTwAgH89AACBPACAQD0AgH89AIB/PQCAfz0AQJA9AACBPADArz0AAIE8AECQPQCAfz0AwK89AIB/PQDAjz0AAH48AECAPQAAfjwAwI89AAAAOQBAgD0AAAA5AMCfPQAAADkAQJA9AAAAOQDAnz0AAH48AECQPQAAfjwAQLA9AACBPADAvz0AAIE8AECwPQCAfz0AwL89AIB/PQBAgD0AAIE8AMCPPQAAgTwAQIA9AIB/PQDAjz0AgH89AAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUA"}],"accessors":[{"bufferView":0,"componentType":5126,"count":24,"max":[0.0625,0.375,0.10825317353010178],"min":[-0.3125,-0.0625,0.045753177255392075],"type":"VEC3"},{"bufferView":1,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":2,"componentType":5126,"count":24,"max":[0.1795654296875,0.7108154296875],"min":[0.0704345703125,0.6485595703125],"type":"VEC2"},{"bufferView":3,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":4,"componentType":5126,"count":24,"max":[0.0625,0.375,0.17075318098068237],"min":[-0.0625,0.0625,0.10825317353010178],"type":"VEC3"},{"bufferView":5,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":6,"componentType":5126,"count":24,"max":[0.2342529296875,0.7655029296875],"min":[0.1876220703125,0.7188720703125],"type":"VEC2"},{"bufferView":7,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":8,"componentType":5126,"count":24,"max":[0.0625,0.75,0.17075318098068237],"min":[-0.0625,-0.0625,0.045753177255392075],"type":"VEC3"},{"bufferView":9,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":10,"componentType":5126,"count":24,"max":[0.6405029296875,0.6405029296875],"min":[0.5782470703125,0.5235595703125],"type":"VEC2"},{"bufferView":11,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":12,"componentType":5126,"count":24,"max":[0.0625,0.375,0.10825317353010178],"min":[-0.3125,-0.0625,0.045753177255392075],"type":"VEC3"},{"bufferView":13,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":14,"componentType":5126,"count":24,"max":[0.2967529296875,0.7108154296875],"min":[0.1876220703125,0.6485595703125],"type":"VEC2"},{"bufferView":15,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":16,"componentType":5126,"count":24,"max":[0.0625,0.375,0.17075318098068237],"min":[-0.0625,0.0625,0.10825317353010178],"type":"VEC3"},{"bufferView":17,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":18,"componentType":5126,"count":24,"max":[0.3514404296875,0.6951904296875],"min":[0.3048095703125,0.6485595703125],"type":"VEC2"},{"bufferView":19,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":20,"componentType":5126,"count":24,"max":[0.0625,0.75,0.17075318098068237],"min":[-0.0625,-0.0625,0.045753177255392075],"type":"VEC3"},{"bufferView":21,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":22,"componentType":5126,"count":24,"max":[0.0623779296875,0.7655029296875],"min":[0.0001220703125,0.6485595703125],"type":"VEC2"},{"bufferView":23,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":24,"componentType":5126,"count":24,"max":[0.0625,0.1875,0.0625],"min":[-0.9375,0,-1.6875],"type":"VEC3"},{"bufferView":25,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":26,"componentType":5126,"count":24,"max":[0.6873779296875,0.2420654296875],"min":[0.0001220703125,0.0001220703125],"type":"VEC2"},{"bufferView":27,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":28,"componentType":5126,"count":24,"max":[0.0625,0.375,0.875],"min":[-0.0625,0,-0.875],"type":"VEC3"},{"bufferView":29,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":30,"componentType":5126,"count":24,"max":[0.4686279296875,0.5155029296875],"min":[0.0001220703125,0.2501220703125],"type":"VEC2"},{"bufferView":31,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":32,"componentType":5126,"count":24,"max":[0.0625,0.375,0.875],"min":[-0.0625,0,-0.875],"type":"VEC3"},{"bufferView":33,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":34,"componentType":5126,"count":24,"max":[0.9451904296875,0.5155029296875],"min":[0.4766845703125,0.2501220703125],"type":"VEC2"},{"bufferView":35,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":36,"componentType":5126,"count":24,"max":[0.5,0.375,0.0625],"min":[-0.5,0,-0.0625],"type":"VEC3"},{"bufferView":37,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":38,"componentType":5126,"count":24,"max":[0.2811279296875,0.5858154296875],"min":[0.0001220703125,0.5235595703125],"type":"VEC2"},{"bufferView":39,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":40,"componentType":5126,"count":24,"max":[0.5,0.375,0.0625],"min":[-0.5,0,-0.0625],"type":"VEC3"},{"bufferView":41,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":42,"componentType":5126,"count":24,"max":[0.5701904296875,0.5858154296875],"min":[0.2891845703125,0.5235595703125],"type":"VEC2"},{"bufferView":43,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":44,"componentType":5126,"count":24,"max":[0.0625,0.1875,0.0625],"min":[0,-0.1875,-0.0625],"type":"VEC3"},{"bufferView":45,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":46,"componentType":5126,"count":24,"max":[0.0936279296875,0.1248779296875],"min":[0.0469970703125,0.0626220703125],"type":"VEC2"},{"bufferView":47,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"},{"bufferView":48,"componentType":5126,"count":24,"max":[0.0625,0.1875,0.0625],"min":[0,-0.1875,-0.0625],"type":"VEC3"},{"bufferView":49,"componentType":5126,"count":24,"max":[1,1,1],"min":[-1,-1,-1],"type":"VEC3"},{"bufferView":50,"componentType":5126,"count":24,"max":[0.0936279296875,0.0623779296875],"min":[0.0469970703125,0.0001220703125],"type":"VEC2"},{"bufferView":51,"componentType":5123,"count":36,"max":[23],"min":[0],"type":"SCALAR"}],"materials":[{"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1,"baseColorTexture":{"index":0}},"alphaMode":"MASK","alphaCutoff":0.05,"doubleSided":true}],"textures":[{"sampler":0,"source":0,"name":"Board.png"}],"samplers":[{"magFilter":9728,"minFilter":9728,"wrapS":33071,"wrapT":33071}],"images":[{"mimeType":"image/png","uri":"data:image/png;base64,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"}],"meshes":[{"primitives":[{"mode":4,"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"indices":3,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":4,"NORMAL":5,"TEXCOORD_0":6},"indices":7,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":8,"NORMAL":9,"TEXCOORD_0":10},"indices":11,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":12,"NORMAL":13,"TEXCOORD_0":14},"indices":15,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":16,"NORMAL":17,"TEXCOORD_0":18},"indices":19,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":20,"NORMAL":21,"TEXCOORD_0":22},"indices":23,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":24,"NORMAL":25,"TEXCOORD_0":26},"indices":27,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":28,"NORMAL":29,"TEXCOORD_0":30},"indices":31,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":32,"NORMAL":33,"TEXCOORD_0":34},"indices":35,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":36,"NORMAL":37,"TEXCOORD_0":38},"indices":39,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":40,"NORMAL":41,"TEXCOORD_0":42},"indices":43,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":44,"NORMAL":45,"TEXCOORD_0":46},"indices":47,"material":0}]},{"primitives":[{"mode":4,"attributes":{"POSITION":48,"NORMAL":49,"TEXCOORD_0":50},"indices":51,"material":0}]}]};
-/* Aplikasi: state, kartu gaya Desmos, adegan 3D, animasi langkah demi langkah. */
+/* App: state, Desmos-style cards, 3D scene, step-by-step animation. */
 (function () {
   'use strict';
   var E = window.Exec, Mo = window.Models, M = window.GL.M;
   var $ = function (s) { return document.querySelector(s); };
 
-  /* ================= konstanta ================= */
+  /* ================= constants ================= */
   var RAW = 'https://raw.githubusercontent.com/';
   var KINDS = {
     armor_stand: { group: 'entity', label: 'armor_stand', icon: RAW + 'Mojang/bedrock-samples/refs/heads/main/resource_pack/textures/items/armor_stand.png' },
@@ -793,14 +838,9 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     bedrock: RAW + 'Azizanzz0/Image/refs/heads/main/bedrock.png',
     boat: RAW + 'Azizanzz0/Image/refs/heads/main/gltf_embedded_0.png'
   };
-  var SUBS = [
-    ['as @p', 'as @p'], ['at @s', 'at @s'], ['positioned ~~~', 'positioned ~~~'], ['positioned as @e[name=]', 'positioned as @e[name=]'],
-    ['rotated ~ ~', 'rotated ~~'], ['rotated as @e[name=]', 'rotated as @e[name=]'], ['facing ~~~', 'facing ~~~'],
-    ['facing entity @e[name=] feet', 'facing entity @e[name=] feet'], ['align xyz', 'align xyz'],
-    ['if entity @s[r=1]', 'if entity @s[r=1]'], ['unless entity @e[name=]', 'unless entity @e[name=]']
-  ];
-  var RUN_TAIL = 'run particle minecraft:endrod ~~~';
+  var RUN_HEAD = 'run particle minecraft:endrod';
   var LS_KEY = 'particle-editor-execute-v1';
+  var HEAD_PIVOT_Y = Mo.HEAD_PIVOT_Y;
 
   /* ================= state ================= */
   var state = { items: [], next: 1, sel: null };
@@ -813,7 +853,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function num(s) { var v = parseFloat(s); return isNaN(v) ? 0 : v; }
   function validNum(s) { return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(String(s)); }
   function mk(type, o) {
-    var it = { id: state.next++, type: type, pos: ['0', '0', '0'], pitch: '0', yaw: '0', name: '', tag: '', chips: [] };
+    var it = { id: state.next++, type: type, pos: ['0', '0', '0'], pitch: '0', yaw: '0', name: '', tag: '', chips: [], pc: '~~~' };
     if (o) for (var k in o) it[k] = o[k];
     return it;
   }
@@ -822,43 +862,41 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     try {
       var d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (d && Array.isArray(d.items) && d.items.every(function (i) { return KINDS[i.type] && Array.isArray(i.pos) && i.pos.length === 3; })) {
-        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.name || '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [] }); });
+        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.name || '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [], pc: typeof i.pc === 'string' && i.pc.trim() ? i.pc : '~~~' }); });
         state.next = Math.max(d.next || 1, 1 + Math.max(0, Math.max.apply(null, state.items.map(function (i) { return i.id; }))));
         return state.items.length > 0;
       }
     } catch (e) { }
     return false;
   }
-  var PRESETS = {
-    pos: { label: 'Contoh: positioned ~~2~ lalu ~~~5', make: function () {
-      return [mk('armor_stand', { name: 'a' }), mk('repeating_command_block', { pos: ['2', '0', '0'], chips: ['positioned ~~2~', 'positioned ~~~5'] })];
-    } },
-    fork: { label: 'Contoh: rotated as (fork jadi 8 titik)', make: function () {
-      return [mk('armor_stand', { name: 'd', yaw: '180', pos: ['0', '0', '0'] }), mk('armor_stand', { name: 'd_1', yaw: '180', pos: ['0', '0', '-3'] }), mk('armor_stand', { name: 'd_1', yaw: '0', pos: ['0', '0', '3'] }),
-        mk('repeating_command_block', { pos: ['4', '0', '0'], chips: ['as @e[name=d] at @s', 'rotated as @e[name=d_1]', 'positioned ^^^3', 'rotated as @e[name=d_1]', 'positioned ^2^^', 'rotated as @e[name=d_1]', 'positioned ^^^1'] })];
-    } }
-  };
+  /* starter scene, only used the very first time the page opens (not offered in any menu) */
+  function starterItems() {
+    return [mk('armor_stand', { name: 'a' }), mk('repeating_command_block', { pos: ['2', '0', '0'], chips: ['positioned ~~2~', 'positioned ~~~5'] })];
+  }
 
-  /* ================= teks perintah ================= */
+  /* ================= command text ================= */
   function q(s) { return /\s/.test(s) ? '"' + s + '"' : s; }
   function nz(s) { s = String(s).trim(); return s === '' || !validNum(s) ? '0' : s; }
   function blockXYZ(it) { return it.pos.map(function (s) { return String(Math.floor(num(s))); }); }
   function cmdLines(it) {
     var p = it.pos.map(nz).join(' '), nm = it.name.trim();
     var out = [];
-    if (it.type === 'armor_stand') out.push('/summon armor_stand ' + p + ' ' + nz(it.yaw) + ' ~' + (nm ? ' x ' + q(nm) : ''));
+    // armor stand: no pitch (printed as ~) unless it has a name, then the summon needs "yaw 0 x name"
+    if (it.type === 'armor_stand') out.push('/summon armor_stand ' + p + ' ' + nz(it.yaw) + (nm ? ' 0 x ' + q(nm) : ' ~'));
     else if (it.type === 'boat') out.push('/summon boat ' + p + ' ' + nz(it.yaw) + ' ' + nz(it.pitch) + (nm ? ' x ' + q(nm) : ''));
     else if (it.type === 'player') out.push('/tp @p ' + p + ' ' + nz(it.yaw) + ' ' + nz(it.pitch));
     else out.push('/setblock ' + blockXYZ(it).join(' ') + ' ' + it.type);
     if (isEntity(it) && it.type !== 'player' && it.tag.trim()) {
       var e = E.effPos(it.pos);
-      out.push('/tag @e[type=' + it.type + ',x=' + e[0] + ',y=' + e[1] + ',z=' + e[2] + ',r=0.5,c=1] add ' + it.tag.trim());
+      out.push('/tag @n[type=' + it.type + ',x=' + e[0] + ',y=' + e[1] + ',z=' + e[2] + ',r=0.5] add ' + it.tag.trim());
     }
     return out;
   }
-  function fullCommand(it) { return 'execute ' + (it.chips.length ? it.chips.join(' ') + ' ' : '') + RUN_TAIL; }
+  function liveChips(it) { return it.chips.filter(function (c) { return String(c).trim() !== ''; }); }
+  function pcText(it) { try { return E.normalizeCoords(it.pc); } catch (e) { return String(it.pc).trim() || '~~~'; } }
+  function fullCommand(it) { var c = liveChips(it); return 'execute ' + (c.length ? c.join(' ') + ' ' : '') + RUN_HEAD + ' ' + pcText(it); }
 
-  /* ================= adegan & hasil ================= */
+  /* ================= scene & results ================= */
   function buildScene() {
     var ents = [];
     state.items.forEach(function (it) {
@@ -874,14 +912,14 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     state.items.forEach(function (it) {
       if (!isCmd(it)) return;
       var b = blockXYZ(it).map(Number);
-      var res = E.run(it.chips, scene, { pos: [b[0] + 0.5, b[1], b[2] + 0.5], yaw: 0, pitch: 0 });
+      var res = E.run(it.chips, scene, { pos: [b[0] + 0.5, b[1], b[2] + 0.5], yaw: 0, pitch: 0 }, { runCoords: it.pc });
       results.push({ item: it, res: res });
     });
     maxT = 0; results.forEach(function (r) { maxT = Math.max(maxT, r.res.trace.length - 1); });
     if (!keepT) { anim.t = maxT; anim.playing = false; } else anim.t = Math.min(anim.t, maxT);
   }
 
-  /* ================= tekstur & mesh ================= */
+  /* ================= textures & meshes ================= */
   var R, tex = {}, mesh = {};
   function canvasTex(w, h, fn) { var c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; }
   function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -931,26 +969,27 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function initGL() {
     R = new window.GL.Renderer($('#gl'));
     mesh.armor = R.mesh(Mo.armorStandMesh());
-    mesh.player = R.mesh(Mo.playerMesh());
+    mesh.player = R.mesh(Mo.playerBodyMesh());
+    mesh.head = R.mesh(Mo.playerHeadMesh());
     mesh.block = R.mesh(Mo.blockMesh());
-    var bm = Mo.gltfMesh(window.BOAT_GLTF); for (var i = 1; i < bm.length; i += 6) bm[i] += 0.125; // dasar lambung di y=0
+    var bm = Mo.gltfMesh(window.BOAT_GLTF); for (var i = 1; i < bm.length; i += 6) bm[i] += 0.125; // hull bottom at y=0
     mesh.boat = R.mesh(bm);
     loadInto('armor_stand', TEX_URL.armor_stand, fbArmor());
     loadInto('player', TEX_URL.player, fbPlayer());
     loadInto('repeating_command_block', TEX_URL.repeating_command_block, fbBlock('cmd'));
     loadInto('bedrock', TEX_URL.bedrock, fbBlock('bedrock'));
-    // boat: gambar tertanam di gltf (sama dengan gltf_embedded_0.png)
+    // boat: the image embedded in the gltf (same as gltf_embedded_0.png)
     var bi = new Image(); tex.boat = R.texture(fbArmor());
     bi.onload = function () { R.updateTexture(tex.boat, bi); requestRender(); };
     bi.src = window.BOAT_GLTF.images[0].uri;
   }
 
-  /* ================= geometri dinamis ================= */
+  /* ================= dynamic geometry ================= */
   function Buf(stride) { this.s = stride; this.a = new Float32Array(stride * 4096); this.n = 0; }
   Buf.prototype.need = function () { if ((this.n + 2) * this.s > this.a.length) { var b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; } };
   Buf.prototype.v = function (x, y, z, c) { this.need(); var o = this.n * this.s, a = this.a; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = c[0]; a[o + 4] = c[1]; a[o + 5] = c[2]; a[o + 6] = c[3]; this.n++; };
   Buf.prototype.seg = function (p, q, c, c2) { this.v(p[0], p[1], p[2], c); this.v(q[0], q[1], q[2], c2 || c); };
-  var THICK = null; // [ox,oy,oz, px,py,pz] offset dunia ~1 piksel (kanan, atas kamera)
+  var THICK = null; // [ox,oy,oz, px,py,pz] world offset of ~1 pixel (camera right, camera up)
   Buf.prototype.tseg = function (p, q, c) {
     this.seg(p, q, c);
     if (!THICK) return;
@@ -986,7 +1025,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     return step;
   }
 
-  function framePos(R_, t) { // posisi cabang saat waktu t pada satu hasil
+  function framePos(R_, t) { // branch position at time t for one result
     var tr = R_.res.trace, T = tr.length - 1, tt = Math.min(t, T), s = Math.floor(tt), f = tt - s;
     if (tt >= T) { s = T - 1; f = 1; }
     return { T: T, s: s, f: f };
@@ -1021,14 +1060,14 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     }
   }
 
-  /* ================= gambar ================= */
+  /* ================= drawing ================= */
   var rafId = 0, lastTs = 0, dirty = true;
   function requestRender() { dirty = true; if (!rafId) rafId = requestAnimationFrame(tick); }
   function tick(ts) {
     rafId = 0;
     var dt = lastTs ? Math.min(100, ts - lastTs) : 16; lastTs = ts;
     if (anim.playing) {
-      if (anim.holdUntil && ts < anim.holdUntil) { /* tahan di akhir */ }
+      if (anim.holdUntil && ts < anim.holdUntil) { /* hold at the end */ }
       else {
         if (anim.holdUntil) { anim.holdUntil = 0; anim.t = 0; }
         anim.t += dt / (anim.stepMs / anim.speed);
@@ -1050,14 +1089,20 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     dirty = false;
     R.begin();
     var cam = R.cam, L = lineBuf, L2 = line2Buf, Pb = ptBuf, D = dotBuf; L.n = 0; L2.n = 0; Pb.n = 0; D.n = 0;
-    // model
+    // models
     state.items.forEach(function (it) {
       var tint = state.sel === it.id ? [1.12, 1.12, 1.3] : [1, 1, 1];
       if (isEntity(it)) {
         var p = E.effPos(it.pos), yaw = num(it.yaw), pitch = Math.max(-90, Math.min(90, num(it.pitch)));
         if (it.type === 'armor_stand') R.drawMesh(mesh.armor, M.model(p[0], p[1], p[2], yaw, 0), tex.armor_stand, 0.5, tint);
         else if (it.type === 'boat') R.drawMesh(mesh.boat, M.model(p[0], p[1], p[2], yaw, pitch), tex.boat, 0.05, tint);
-        else R.drawMesh(mesh.player, M.model(p[0], p[1], p[2], yaw, 0), tex.player, 0.4, tint);
+        else {
+          // the body follows yaw only; rot x (pitch) tilts the head around the neck
+          var pm = M.model(p[0], p[1], p[2], yaw, 0);
+          R.drawMesh(mesh.player, pm, tex.player, 0.4, tint);
+          var hm = M.mul(M.mul(pm, M.model(0, HEAD_PIVOT_Y, 0, 0, pitch)), M.model(0, -HEAD_PIVOT_Y, 0, 0, 0));
+          R.drawMesh(mesh.head, hm, tex.player, 0.4, tint);
+        }
         var v = E.vecs(yaw, it.type === 'armor_stand' ? 0 : pitch).f, eye = it.type === 'boat' ? 0.4 : (it.type === 'player' ? 1.62 : 1.7);
         L.seg([p[0], p[1] + eye, p[2]], [p[0] + v[0] * 0.9, p[1] + eye + v[1] * 0.9, p[2] + v[2] * 0.9], [0.1, 0.35, 1, 0.9]);
       } else {
@@ -1115,34 +1160,34 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     var errs = results.filter(function (r) { return r.res.error; });
     if (errs.length) {
       var r0 = errs[0]; isErr = true;
-      msg = 'Block ' + (state.items.indexOf(r0.item) + 1) + ', subperintah ' + (r0.res.error.chip + 1) + ': ' + r0.res.error.msg;
-    } else if (!results.length) msg = 'Tambahkan repeating command block (menu +)';
+      msg = 'Block ' + (state.items.indexOf(r0.item) + 1) + ', ' + (r0.res.error.particle ? 'particle position' : 'subcommand ' + (r0.res.error.chip + 1)) + ': ' + r0.res.error.msg;
+    } else if (!results.length) msg = 'Add a repeating command block (+ menu)';
     else {
       var best = results.reduce(function (a, b) { return b.res.trace.length > a.res.trace.length ? b : a; });
       var T = best.res.trace.length - 1, fp = framePos(best, anim.t), k = Math.min(T, fp.s + 1);
       var label = best.res.trace[k].label, np = 0; results.forEach(function (r) { np += r.res.particles.length; });
-      msg = 'Langkah ' + (anim.t >= maxT ? T : k) + '/' + T + ' · ' + (anim.t >= maxT ? 'selesai · ' + np + ' partikel' : label);
+      msg = 'Step ' + (anim.t >= maxT ? T : k) + '/' + T + ' · ' + (anim.t >= maxT ? 'done · ' + np + (np === 1 ? ' particle' : ' particles') : label);
     }
     if (h.textContent !== msg) h.textContent = msg;
     h.classList.toggle('err', isErr);
-    // sorot chip aktif
+    // highlight the active chip (blank chips make no step, so go by the chip index stored in each step)
     results.forEach(function (RR) {
-      var fp2 = framePos(RR, anim.t), T2 = RR.res.trace.length - 1, cur = T2 === 0 ? -1 : (anim.t >= maxT || fp2.f >= 1 ? fp2.s : fp2.s);
-      // chip index yang sedang berjalan = s (transisi k=s+1 -> chip s)
-      var key = RR.item.id + ':' + cur + ':' + (anim.t >= maxT ? 1 : 0) + ':' + maxT;
+      var tr = RR.res.trace, fp2 = framePos(RR, anim.t), T2 = tr.length - 1, final = anim.t >= maxT;
+      var curChip = (T2 === 0 || !tr[fp2.s + 1]) ? -1 : tr[fp2.s + 1].chip;
+      var key = RR.item.id + ':' + curChip + ':' + (final ? 1 : 0) + ':' + maxT;
       if (lastActive[RR.item.id] === key) return; lastActive[RR.item.id] = key;
       var row = document.querySelector('.row[data-id="' + RR.item.id + '"]'); if (!row) return;
-      var chips = row.querySelectorAll('.chips .chip[data-i]'), final = anim.t >= maxT, nch = chips.length;
-      var exec = RR.res.trace.filter(function (st) { return st.chip >= 0 && st.chip < nch; }).length;
+      var chips = row.querySelectorAll('.chips .chip[data-i]'), nch = chips.length, ran = {};
+      tr.forEach(function (st) { if (st.chip >= 0 && st.chip < nch) ran[st.chip] = 1; });
       for (var i = 0; i < chips.length; i++) {
         var c = chips[i], idx = +c.dataset.i;
-        c.classList.toggle('act', !final && idx === cur && idx < exec);
-        c.classList.toggle('done', final ? idx < exec : idx < Math.min(cur, exec));
+        c.classList.toggle('act', !final && idx === curChip && !!ran[idx]);
+        c.classList.toggle('done', !!ran[idx] && (final || idx < curChip));
       }
     });
   }
   function syncBar() {
-    $('#play').textContent = anim.playing ? '⏸' : '▶';
+    $('#play').classList.toggle('playing', anim.playing);
     $('#seek').value = maxT ? Math.round(anim.t / maxT * 1000) : 1000;
   }
   function play() {
@@ -1153,12 +1198,12 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function pause() { anim.playing = false; syncBar(); requestRender(); }
   function setT(t) { anim.playing = false; anim.t = Math.max(0, Math.min(maxT, t)); syncBar(); requestRender(); }
 
-  /* ================= daftar kartu ================= */
+  /* ================= cards ================= */
   var list = $('#list');
   function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('show'); }, 1100); }
   function copyText(text, el) {
-    function ok() { toast('Tersalin'); if (el) { el.classList.add('copied'); setTimeout(function () { el.classList.remove('copied'); }, 650); } }
-    function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') ? ok() : toast('Gagal menyalin'); } catch (e) { toast('Gagal menyalin'); } ta.remove(); }
+    function ok() { toast('Copied'); if (el) { el.classList.add('copied'); setTimeout(function () { el.classList.remove('copied'); }, 650); } }
+    function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') ? ok() : toast('Copy failed'); } catch (e) { toast('Copy failed'); } ta.remove(); }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fb); else fb();
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1168,13 +1213,16 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     else { i.addEventListener('input', function () { i.classList.toggle('bad', i.value.trim() !== '' && !validNum(i.value)); onInput(i.value); }); i.addEventListener('focus', function () { i.select(); }); }
     return i;
   }
-  function changed(it, structural) { recompute(false); save(); if (structural) renderList(); else state.items.forEach(refreshRowText); requestRender(); syncBar(); }
+  /* source: the element being typed in ('ta' = the execute text field), so it is not rewritten under the caret */
+  function changed(it, structural, source) { recompute(false); save(); if (structural) renderList(); else state.items.forEach(function (o) { refreshRowText(o, source); }); requestRender(); syncBar(); }
+  function autosize(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+  function rowOf(it) { return document.querySelector('.row[data-id="' + it.id + '"]'); }
 
   function makeRow(it, idx) {
     var row = el('div', 'row' + (state.sel === it.id ? ' sel' : '')); row.dataset.id = it.id;
     var gut = el('div', 'gut'); gut.appendChild(el('span', 'idx', String(idx + 1))); var ic = iconImg(it.type); ic.className = 'ico'; gut.appendChild(ic); row.appendChild(gut);
     var body = el('div', 'body'); row.appendChild(body);
-    var x = el('button', 'x', '✕'); x.title = 'Hapus'; x.addEventListener('click', function () { state.items = state.items.filter(function (o) { return o !== it; }); if (state.sel === it.id) state.sel = null; recompute(false); save(); renderList(); requestRender(); syncBar(); }); row.appendChild(x);
+    var x = el('button', 'x', '\u00d7'); x.title = 'Delete'; x.addEventListener('click', function () { state.items = state.items.filter(function (o) { return o !== it; }); if (state.sel === it.id) state.sel = null; recompute(false); save(); renderList(); requestRender(); syncBar(); }); row.appendChild(x);
     row.addEventListener('focusin', function () { if (state.sel !== it.id) { state.sel = it.id; document.querySelectorAll('.row').forEach(function (r) { r.classList.toggle('sel', +r.dataset.id === it.id); }); requestRender(); } });
 
     var fields = el('div', 'fields');
@@ -1191,122 +1239,136 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
 
     if (isEntity(it) && it.type !== 'player') {
       var nr = el('div', 'names');
-      [['nama', 'name'], ['tag', 'tag']].forEach(function (f) {
-        var lb = el('label'); lb.appendChild(document.createTextNode(f[0])); var inp = el('input'); inp.type = 'text'; inp.value = it[f[1]]; inp.placeholder = f[0] === 'nama' ? 'mis. d_1' : 'opsional'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off');
+      [['name', 'name'], ['tag', 'tag']].forEach(function (f) {
+        var lb = el('label'); lb.appendChild(document.createTextNode(f[0])); var inp = el('input'); inp.type = 'text'; inp.value = it[f[1]]; inp.placeholder = f[0] === 'name' ? 'e.g. d_1' : 'optional'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off');
         inp.addEventListener('input', function () { it[f[1]] = inp.value; changed(it); }); lb.appendChild(inp); nr.appendChild(lb);
       });
       body.appendChild(nr);
     }
-    var cmds = el('div'); cmds.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:center;max-width:100%'; cmds.className = 'cmds'; body.appendChild(cmds);
+    var cmds = el('div', 'cmds'); body.appendChild(cmds);
+    row._cmds = cmds;
 
     if (isCmd(it)) {
+      /* subcommand chips: typed by hand, "+ subcommand" only adds an empty one */
       var sect = el('div', 'sect'); sect.appendChild(el('div', 'lab', 'Command'));
-      var chips = el('div', 'chips'); sect.appendChild(chips);
-      chips.appendChild(el('span', 'chip fixed', 'execute'));
-      it.chips.forEach(function (c, i) { chips.appendChild(makeChip(it, i)); });
-      var add = el('button', 'addchip', '+ subcommand');
-      var menu = el('div', 'addmenu');
-      SUBS.forEach(function (s) {
-        var b = el('button', null, s[0]);
-        b.addEventListener('click', function () {
-          var txt = s[1];
-          if (/name=\]/.test(txt)) { var nm = (scene.entities.filter(function (e) { return e.name; })[0] || {}).name; txt = txt.replace('name=]', 'name=' + (nm || '') + ']'); }
-          it.chips.push(txt); menu.classList.remove('open'); changed(it, true);
-          setTimeout(function () { var r = document.querySelector('.row[data-id="' + it.id + '"] .chips .chip[data-i="' + (it.chips.length - 1) + '"] input'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 0);
-        });
-        menu.appendChild(b);
+      var chips = el('div', 'chips'); sect.appendChild(chips); row._chips = chips;
+      var errm = el('div', 'errmsg'); sect.appendChild(errm);
+      body.appendChild(sect);
+      buildChips(it, row);
+
+      /* the whole command, editable; edits are parsed back into the chips */
+      var ta = el('textarea', 'full'); ta.rows = 2; ta.spellcheck = false; ta.value = fullCommand(it); ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('aria-label', 'execute command');
+      ta.addEventListener('input', function () {
+        autosize(ta);
+        try {
+          var sp = E.splitCommand(ta.value), out = [];
+          sp.chips.forEach(function (c) { out = out.concat(E.normalizeChip(c)); });
+          var pc = sp.run ? E.parseRun(sp.run) : it.pc;
+          it.chips = out; it.pc = pc; row._taErr = ''; ta.classList.remove('bad');
+          buildChips(it, row); changed(it, false, 'ta');
+        } catch (e) { row._taErr = e.userMessage || 'Invalid command'; ta.classList.add('bad'); refreshRowText(it, 'ta'); }
       });
-      add.addEventListener('click', function (ev) { ev.stopPropagation(); var open = !menu.classList.contains('open'); closeMenus(); if (open) { menu.classList.add('open'); var r = add.getBoundingClientRect(), s = $('#side').getBoundingClientRect(); menu.style.left = Math.max(4, Math.min(r.left - s.left, s.width - 258)) + 'px'; var mh = menu.offsetHeight, top = r.bottom - s.top + 4; if (r.bottom + mh + 8 > window.innerHeight) top = Math.max(4, r.top - s.top - mh - 4); menu.style.top = top + 'px'; } });
-      $('#side').appendChild(menu);
-      row._menu = menu;
-      var tail = el('span', 'chip fixed', RUN_TAIL); chips.appendChild(add); chips.appendChild(tail);
-      sect.appendChild(el('div', 'errmsg')); body.appendChild(sect);
-      var pb = el('div', 'pastebox'); var pi = el('input'); pi.type = 'text'; pi.placeholder = 'tempel perintah execute lengkap…'; pi.spellcheck = false; pi.setAttribute('autocapitalize', 'off');
-      var po = el('button', null, 'OK'); function doPaste() {
-        var v = pi.value.trim(); if (!v) { pb.classList.remove('open'); return; }
-        try { var sp = E.splitCommand(v), out = []; sp.chips.forEach(function (c) { out = out.concat(E.normalizeChip(c)); }); it.chips = out; pi.value = ''; pb.classList.remove('open'); changed(it, true); }
-        catch (e) { toast(e.userMessage || 'Perintah tidak valid'); }
-      }
-      po.addEventListener('click', doPaste); pi.addEventListener('keydown', function (e) { if (e.key === 'Enter') doPaste(); });
-      pb.appendChild(pi); pb.appendChild(po); body.appendChild(pb);
-      var meta = el('div', 'meta'); meta.style.width = '100%'; var info = el('span', 'info'); meta.appendChild(info);
-      var bw = el('div'); bw.style.cssText = 'display:flex;gap:6px';
-      var bp = el('button', null, 'Tempel'); bp.addEventListener('click', function () { pb.classList.toggle('open'); if (pb.classList.contains('open')) pi.focus(); });
-      var bplay = el('button', null, '▶ Putar'); bplay.addEventListener('click', function () { anim.t = 0; play(); });
-      bw.appendChild(bp); bw.appendChild(bplay); meta.appendChild(bw); body.appendChild(meta);
+      ta.addEventListener('blur', function () { if (!row._taErr) { ta.value = fullCommand(it); autosize(ta); } });
+      body.appendChild(ta); row._ta = ta;
+      var meta = el('div', 'meta'); var info = el('span', 'info'); meta.appendChild(info);
+      var bw = el('div', 'btns');
+      var bcopy = el('button', null, 'Copy'); bcopy.title = 'Copy the execute command'; bcopy.addEventListener('click', function () { copyText(fullCommand(it), bcopy); });
+      var bplay = el('button', 'playbtn'); bplay.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M7 5.6v12.8a.9.9 0 0 0 1.4.75l10.2-6.4a.9.9 0 0 0 0-1.5L8.4 4.85A.9.9 0 0 0 7 5.6z"/></svg> Play'; bplay.title = 'Play this command step by step'; bplay.addEventListener('click', function () { anim.t = 0; play(); });
+      bw.appendChild(bcopy); bw.appendChild(bplay); meta.appendChild(bw); body.appendChild(meta);
+      setTimeout(function () { autosize(ta); }, 0);
     }
-    row._cmds = cmds; fillCmds(it, row);
+    fillCmds(it, row);
     return row;
+  }
+  /* chips row: [execute] [sub] [sub] [+ subcommand] [run particle minecraft:endrod] [coords] */
+  function buildChips(it, row) {
+    var chips = row._chips; chips.textContent = '';
+    chips.appendChild(el('span', 'chip fixed', 'execute'));
+    it.chips.forEach(function (c, i) { chips.appendChild(makeChip(it, i)); });
+    var add = el('button', 'addchip', '+ subcommand'); add.title = 'Add an empty subcommand, then type it';
+    add.addEventListener('click', function () {
+      it.chips.push(''); changed(it, true);
+      setTimeout(function () { var r = document.querySelector('.row[data-id="' + it.id + '"] .chips .chip[data-i="' + (it.chips.length - 1) + '"] input'); if (r) r.focus(); }, 0);
+    });
+    chips.appendChild(add);
+    chips.appendChild(el('span', 'chip fixed', RUN_HEAD));
+    var cc = el('span', 'chip coord'), ci = el('input'); ci.type = 'text'; ci.value = it.pc; ci.spellcheck = false; ci.setAttribute('autocapitalize', 'off'); ci.autocomplete = 'off'; ci.title = 'Particle position, e.g. ~~~  ^^2^  ~~~9';
+    function fitc() { ci.style.width = Math.max(4, ci.value.length + 2) + 'ch'; } fitc();
+    ci.addEventListener('input', function () { it.pc = ci.value; fitc(); row._pcBad = false; changed(it); });
+    ci.addEventListener('change', function () {
+      var v = ci.value.trim();
+      if (v === '') { it.pc = '~~~'; ci.value = '~~~'; fitc(); changed(it); return; }
+      try { var n = E.normalizeCoords(v); it.pc = n; ci.value = n; fitc(); changed(it); } catch (e) { /* the error is shown with the result */ }
+    });
+    ci.addEventListener('keydown', function (e) { if (e.key === 'Enter') ci.blur(); });
+    cc.appendChild(ci); chips.appendChild(cc); row._pcChip = cc;
   }
   function fillCmds(it, row) {
     var c = row._cmds; c.textContent = '';
-    cmdLines(it).forEach(function (t) { var d = el('div', 'cmd', t); d.title = 'Ketuk untuk menyalin'; d.addEventListener('click', function () { copyText(t, d); }); c.appendChild(d); });
-    if (isCmd(it)) {
-      var full = fullCommand(it), d2 = el('div', 'cmd long', full); d2.title = 'Ketuk untuk menyalin'; d2.addEventListener('click', function () { copyText(full, d2); }); c.appendChild(d2);
-    }
+    cmdLines(it).forEach(function (t) { var d = el('div', 'cmd', t); d.title = 'Tap to copy'; d.addEventListener('click', function () { copyText(t, d); }); c.appendChild(d); });
   }
   function makeChip(it, i) {
     var c = el('span', 'chip'); c.dataset.i = i;
-    var inp = el('input'); inp.type = 'text'; inp.value = it.chips[i]; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off'); inp.autocomplete = 'off';
-    function fit() { inp.style.width = Math.max(5, inp.value.length + 2) + 'ch'; } fit();
+    var inp = el('input'); inp.type = 'text'; inp.value = it.chips[i]; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off'); inp.autocomplete = 'off'; inp.placeholder = 'subcommand';
+    function fit() { inp.style.width = Math.max(10, inp.value.length + 2) + 'ch'; } fit();
     inp.addEventListener('input', function () { it.chips[i] = inp.value; fit(); changed(it); });
     inp.addEventListener('change', function () {
       var v = inp.value.trim();
       if (v === '') { it.chips.splice(i, 1); changed(it, true); return; }
-      try { var n = E.normalizeChip(v); if (n.length) { it.chips.splice.apply(it.chips, [i, 1].concat(n)); if (n.length !== 1 || n[0] !== v) changed(it, true); } } catch (e) { /* biarkan: kesalahan ditampilkan lewat hasil */ }
+      try { var n = E.normalizeChip(v); if (n.length) { it.chips.splice.apply(it.chips, [i, 1].concat(n)); if (n.length !== 1 || n[0] !== v) changed(it, true); } } catch (e) { /* leave it: the error is shown with the result */ }
     });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
-    var bd = el('span', 'badge'); var x = el('button', null, '×'); x.title = 'Hapus subcommand';
+    var bd = el('span', 'badge'); var x = el('button', null, '×'); x.title = 'Delete subcommand';
     x.addEventListener('click', function () { it.chips.splice(i, 1); changed(it, true); });
     c.appendChild(inp); c.appendChild(bd); c.appendChild(x); return c;
   }
-  function refreshRowText(it) {
-    var row = document.querySelector('.row[data-id="' + it.id + '"]'); if (!row) return;
+  function refreshRowText(it, source) {
+    var row = rowOf(it); if (!row) return;
     fillCmds(it, row);
     if (isCmd(it)) {
+      if (source !== 'ta' && row._ta && document.activeElement !== row._ta) { row._ta.value = fullCommand(it); autosize(row._ta); row._ta.classList.remove('bad'); row._taErr = ''; }
       var RR = results.filter(function (r) { return r.item === it; })[0]; if (!RR) return;
       var res = RR.res, chips = row.querySelectorAll('.chips .chip[data-i]');
       for (var i = 0; i < chips.length; i++) {
-        var c = chips[i], tr = res.trace[i + 1], bd = c.querySelector('.badge');
-        if (tr && tr.chip !== i) tr = null;
-        c.classList.toggle('err', !!(res.error && res.error.chip === i));
+        var c = chips[i], bd = c.querySelector('.badge'), tr = null;
+        for (var t = 1; t < res.trace.length; t++) if (res.trace[t].chip === i) { tr = res.trace[t]; break; }
+        c.classList.toggle('err', !!(res.error && !res.error.particle && res.error.chip === i));
         var n = tr ? tr.items.filter(function (o) { return o.to; }).length : null;
         c.classList.toggle('dead', n === 0);
-        bd.textContent = n == null ? '' : n === 0 ? '✕' : n === 1 ? '' : '×' + n;
+        bd.textContent = n == null ? '' : n === 0 ? '\u00d70' : n === 1 ? '' : '×' + n;
       }
+      row._pcChip.classList.toggle('err', !!(res.error && res.error.particle));
       var em = row.querySelector('.errmsg'), note = '';
       if (!res.error && res.particles.length === 0) {
-        for (var kk = 1; kk < res.trace.length; kk++) if (res.trace[kk].items.length && res.trace[kk].items.every(function (o) { return !o.to; })) { note = 'Semua cabang berhenti di subperintah ' + kk + ' (' + res.trace[kk].label + '), jadi tidak ada partikel. Cek nama entity / jarak r=.'; break; }
+        for (var kk = 1; kk < res.trace.length; kk++) if (res.trace[kk].items.length && res.trace[kk].items.every(function (o) { return !o.to; })) { note = 'All branches stopped at subcommand ' + (res.trace[kk].chip + 1) + ' (' + res.trace[kk].label + '), so there are no particles. Check the entity name / r= range.'; break; }
       }
-      em.className = 'errmsg' + (note ? ' note' : ''); em.textContent = res.error ? '⚠ ' + res.error.msg : note;
-      row.querySelector('.info').textContent = res.error ? '' : res.particles.length + ' partikel · ' + (res.trace.length - 1) + ' langkah';
+      var msg = row._taErr ? row._taErr : res.error ? (res.error.particle ? 'particle position: ' : '') + res.error.msg : note;
+      em.className = 'errmsg' + (note && !row._taErr && !res.error ? ' note' : ''); em.textContent = msg;
+      row.querySelector('.info').textContent = res.error ? '' : res.particles.length + (res.particles.length === 1 ? ' particle · ' : ' particles · ') + (res.trace.length - 1) + (res.trace.length - 1 === 1 ? ' step' : ' steps');
     }
     lastActive = {};
   }
-  function closeMenus() { document.querySelectorAll('.addmenu.open').forEach(function (m) { m.classList.remove('open'); }); $('#menu').classList.remove('open'); }
+  function closeMenus() { $('#menu').classList.remove('open'); }
   function renderList() {
-    document.querySelectorAll('#side > .addmenu').forEach(function (m) { m.remove(); });
     list.textContent = '';
-    if (!state.items.length) { list.appendChild(el('div', null, '')).id = 'empty'; $('#empty').textContent = 'Belum ada item. Tekan + untuk menambah entity atau block.'; }
+    if (!state.items.length) { list.appendChild(el('div', null, '')).id = 'empty'; $('#empty').textContent = 'No items yet. Press + to add an entity or block.'; }
     state.items.forEach(function (it, i) { var r = makeRow(it, i); list.appendChild(r); });
-    state.items.forEach(refreshRowText);
+    state.items.forEach(function (it) { refreshRowText(it); });
     lastActive = {}; updateHud();
   }
 
-  /* ================= menu + ================= */
+  /* ================= + menu ================= */
   function buildMenu() {
     var m = $('#menu'); m.textContent = '';
     function sec(t) { m.appendChild(el('h4', null, t)); }
     function item(kind) { var b = el('button'); var ic = iconImg(kind); b.appendChild(ic); b.appendChild(document.createTextNode(KINDS[kind].label)); b.addEventListener('click', function () { closeMenus(); addItem(mk(kind)); }); m.appendChild(b); }
     sec('Entity'); ['armor_stand', 'boat', 'player'].forEach(item);
     sec('Block'); ['repeating_command_block', 'bedrock'].forEach(item);
-    sec('Contoh');
-    Object.keys(PRESETS).forEach(function (k) { var b = el('button', null, PRESETS[k].label); b.style.fontSize = '13px'; b.addEventListener('click', function () { closeMenus(); PRESETS[k].make().forEach(function (it) { state.items.push(it); }); afterAdd(); }); m.appendChild(b); });
   }
   function addItem(it) { state.items.push(it); state.sel = it.id; afterAdd(); }
   function afterAdd() { recompute(false); save(); renderList(); requestRender(); syncBar(); list.scrollTop = list.scrollHeight; }
 
-  /* ================= kamera ================= */
+  /* ================= camera ================= */
   function fitView() {
     var pts = [];
     scene.entities.forEach(function (e) { pts.push([e.x, e.y + 1, e.z]); });
@@ -1337,10 +1399,10 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   /* ================= init ================= */
   function init() {
     initGL(); initCamera(); buildMenu();
-    if (!load()) { PRESETS.pos.make().forEach(function (it) { state.items.push(it); }); save(); }
+    if (!load()) { starterItems().forEach(function (it) { state.items.push(it); }); save(); }
     recompute(false); renderList(); fitView(); syncBar();
     $('#add').addEventListener('click', function (e) { e.stopPropagation(); var m = $('#menu'); var open = !m.classList.contains('open'); closeMenus(); if (open) m.classList.add('open'); });
-    document.addEventListener('click', function (e) { if (!e.target.closest('#menu') && !e.target.closest('.addmenu')) closeMenus(); });
+    document.addEventListener('click', function (e) { if (!e.target.closest('#menu')) closeMenus(); });
     $('#play').addEventListener('click', function () { anim.playing ? pause() : play(); });
     $('#rewind').addEventListener('click', function () { anim.t = 0; play(); });
     $('#prev').addEventListener('click', function () { setT(Math.ceil(anim.t - 1e-6) - 1); });
@@ -1356,7 +1418,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     window.__pe = { state: state, results: function () { return results; }, anim: anim, setT: setT, play: play, fit: fitView, R: R, recompute: recompute, renderList: renderList, draw: draw };
     requestRender();
   }
-  try { init(); } catch (err) { document.body.insertAdjacentHTML('afterbegin', '<pre style="color:#c00;padding:16px;white-space:pre-wrap">Gagal memulai: ' + String(err && err.stack || err).replace(/</g, '&lt;') + '</pre>'); console.error(err); }
+  try { init(); } catch (err) { document.body.insertAdjacentHTML('afterbegin', '<pre style="color:#c00;padding:16px;white-space:pre-wrap">Failed to start: ' + String(err && err.stack || err).replace(/</g, '&lt;') + '</pre>'); console.error(err); }
 })();
 
 </script>
