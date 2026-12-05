@@ -506,12 +506,60 @@ window.Exec = (function () {
   function axes(yaw, pitch) { var v = vecs(yaw, pitch); return [v.l, v.u, v.f]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function addv(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function relRot(chip) {
+    var t = splitTokens(String(chip).trim());
+    if (t[0] === 'execute') t.shift();
+    if (t[0] !== 'rotated' || t[1] === 'as') return null;
+    try {
+      var r = readComps(t, 1, 2, 'rotated');
+      if (r.next !== t.length || !r.comps.every(function (c) { return c.t === 'rel'; })) return null;
+      return r.comps.map(function (c) { return c.v; });
+    } catch (e) { return null; }
+  }
+  var TW = (function () {
+    var t1 = [], t2 = [];
+    [0, 45, -45, 90, -90, 135, -135, 180].forEach(function (a) {
+      [0, 45, -45, 90, -90].forEach(function (b) { if (a || b) (a % 90 === 0 && b % 90 === 0 ? t1 : t2).push([a, b]); });
+    });
+    function by(x, y) { return Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]); }
+    return t1.sort(by).concat(t2.sort(by));
+  })();
+  function mul(A, h) { return [dot(A[0], h), dot(A[1], h), dot(A[2], h)]; }
+  function slotFrame(ax0, yaw, pitch, tw) {
+    var y = yaw, p = pitch, ax, A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], a, b;
+    (tw || []).forEach(function (t) { y += t[0]; p = Math.max(-90, Math.min(90, p + t[1])); });
+    ax = axes(y, p);
+    for (a = 0; a < 3; a++) for (b = 0; b < 3; b++) A[a][b] = dot(ax0[a], ax[b]);
+    return { yaw: y, pitch: p, A: A };
+  }
+  function relText(t) { return '~' + (t[0] || '') + '~' + (t[1] || ''); }
+  function twEq(a, b) { return !a || !b ? !a && !b : a.length === b.length && a.every(function (t, i) { return t[0] === b[i][0] && t[1] === b[i][1]; }); }
+  function twNorm(steps) {
+    var out = steps.map(function (t) { return t.slice(); }), again = true, i;
+    while (again) {
+      again = false;
+      for (i = out.length - 1; i >= 0; i--) {
+        out[i][0] = wrap180(+out[i][0].toFixed(6)); out[i][1] = +out[i][1].toFixed(6);
+        if (!out[i][0] && !out[i][1]) { out.splice(i, 1); again = true; }
+        else if (i > 0 && out[i - 1][1] * out[i][1] >= 0) { out[i - 1] = [out[i - 1][0] + out[i][0], out[i - 1][1] + out[i][1]]; out.splice(i, 1); again = true; }
+      }
+    }
+    return out;
+  }
   function nestParse(live) {
-    var i = live.length, units = [], hv, j, loc;
+    var i = live.length, units = [], hv, hw, j, k, loc, tw, rr;
     for (;;) {
       hv = [0, 0, 0]; j = i;
       while (j > 0 && (loc = posLoc(live[j - 1]))) { hv = addv(hv, loc); j--; }
-      if (j > 0 && rotAs(live[j - 1]) !== null) { units.unshift({ sel: rotAs(live[j - 1]), h: hv }); i = j - 1; }
+      tw = null; hw = [0, 0, 0]; k = j;
+      if (j > 0 && relRot(live[j - 1])) {
+        tw = []; k = j;
+        while (k > 0 && (rr = relRot(live[k - 1]))) { tw.unshift(rr); k--; }
+        while (k > 0 && (loc = posLoc(live[k - 1]))) { hw = addv(hw, loc); k--; }
+        if (!(k > 0 && rotAs(live[k - 1]) !== null)) tw = null;
+      }
+      if (tw) { units.unshift({ sel: rotAs(live[k - 1]), h: hw, tw: tw, h2: hv }); i = k - 1; }
+      else if (j > 0 && rotAs(live[j - 1]) !== null) { units.unshift({ sel: rotAs(live[j - 1]), h: hv, tw: null, h2: [0, 0, 0] }); i = j - 1; }
       else return { prefix: live.slice(0, j), base: hv, units: units };
     }
   }
@@ -522,27 +570,28 @@ window.Exec = (function () {
     var last = res.trace[res.trace.length - 1], o = null, k, r, s;
     for (k = 0; k < last.items.length && !o; k++) if (last.items[k].to) o = last.items[k].to;
     if (!o) return { err: 'No branch reaches this point' };
-    var us = P.units.length ? P.units : [{ sel: defSel, h: [0, 0, 0] }], G = us.length, nc = [], hs = [0, 0, 0];
+    var us = (P.units.length ? P.units : [{ sel: defSel, h: [0, 0, 0], tw: null, h2: [0, 0, 0] }]).map(function (u) {
+      var tw = u.tw ? twNorm(u.tw) : [];
+      return tw.length ? { sel: u.sel, h: u.h, tw: tw, h2: u.h2 } : { sel: u.sel, h: addv(u.h, u.h2), tw: null, h2: [0, 0, 0] };
+    }), G = us.length, nc = [], hs = [0, 0, 0];
     var okH = hint && hint.length === G && hint.every(function (v) { return v && v.length === 3 && v.every(isFinite); });
     if (okH) {
       hint.forEach(function (v) { hs = addv(hs, v); });
       okH = Math.abs(hs[0] - P.base[0]) + Math.abs(hs[1] - P.base[1]) + Math.abs(hs[2] - P.base[2]) < 1e-5;
     }
     us.forEach(function (u, g) { nc.push(okH ? hint[g].slice() : g === G - 1 ? P.base.slice() : [0, 0, 0]); });
-    var ax0 = axes(o.yaw, o.pitch), cp = o.pos.slice();
+    var rc = null, ax0 = axes(o.yaw, o.pitch), cp = o.pos.slice();
+    try { rc = readCoords3(pc == null || String(pc).trim() === '' ? '~~~' : pc, 'particle'); } catch (e) { }
     for (r = 0; r < 3; r++) for (s = 0; s < 3; s++) cp[s] += P.base[r] * ax0[r][s];
     var groups = us.map(function (u, g) {
-      var gr = { sel: u.sel, h: u.h, c: nc[g], slots: [] }, sel, ents;
+      var gr = { sel: u.sel, h: u.h, tw: u.tw, h2: u.h2, c: nc[g], slots: [], ax0: ax0, lock: g === G - 1 && !!rc && rc.some(function (c) { return c.t === 'loc'; }) }, sel, ents;
       try { sel = parseSel(u.sel, 'rotated as'); } catch (e) { gr.err = e.userMessage || String(e); return gr; }
       ents = resolveSel(sel, { pos: cp, yaw: o.yaw, pitch: o.pitch, ex: o.ex }, scene);
       if (!ents.length) { gr.err = 'The selector matches no entity'; return gr; }
       gr.slots = ents.map(function (e) {
-        var ax = axes(e.yaw, e.pitch), A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], d = [0, 0, 0], a, b;
-        for (a = 0; a < 3; a++) {
-          for (b = 0; b < 3; b++) A[a][b] = dot(ax0[a], ax[b]);
-          d[a] = gr.c[a] + A[a][0] * gr.h[0] + A[a][1] * gr.h[1] + A[a][2] * gr.h[2];
-        }
-        return { id: e.id, name: e.name, yaw: e.yaw, pitch: e.pitch, A: A, d: d };
+        var F = slotFrame(ax0, e.yaw, e.pitch, null), T = u.tw ? slotFrame(ax0, e.yaw, e.pitch, u.tw) : F, d = addv(gr.c, mul(F.A, gr.h));
+        if (u.tw) d = addv(d, mul(T.A, gr.h2));
+        return { id: e.id, name: e.name, yaw: e.yaw, pitch: e.pitch, A: F.A, A2: u.tw ? T.A : null, fy: T.yaw, fp: T.pitch, d: d };
       });
       return gr;
     });
@@ -550,13 +599,12 @@ window.Exec = (function () {
     var total = 1, bad = false;
     groups.forEach(function (gr) { if (gr.err) bad = true; total *= Math.max(1, gr.slots.length); });
     if (bad || total > 512) return info;
-    var rc = null, pick = new Array(G);
-    try { rc = readCoords3(pc == null || String(pc).trim() === '' ? '~~~' : pc, 'particle'); } catch (e) { }
+    var pick = new Array(G);
     (function rec(g, loc) {
       if (g === G) {
         var w = o.pos.slice(), ls = groups[G - 1].slots[pick[G - 1]];
         for (r = 0; r < 3; r++) for (s = 0; s < 3; s++) w[s] += loc[r] * ax0[r][s];
-        if (rc) { try { w = resolvePos(rc, { pos: w, yaw: ls.yaw, pitch: ls.pitch }); } catch (e2) { } }
+        if (rc) { try { w = resolvePos(rc, { pos: w, yaw: ls.fy, pitch: ls.fp }); } catch (e2) { } }
         info.finals.push({ pos: w, pick: pick.slice() });
         return;
       }
@@ -577,28 +625,50 @@ window.Exec = (function () {
     for (i = n - 1; i >= 0; i--) { var sum = M[i][n]; for (c = i + 1; c < n; c++) sum -= M[i][c] * x[c]; x[i] = sum / M[i][i]; }
     return x;
   }
-  function nestSolve(gr, j, k, val) {
-    var x0 = gr.c.concat(gr.h), M = [], rhs = [], i, r, a, b, EPS = 1e-10;
-    for (a = 0; a < 6; a++) { M.push([0, 0, 0, 0, 0, 0, 0]); M[a][a] = EPS; M[a][6] = 0; rhs.push(EPS * x0[a]); }
-    function row(si, ax) { var v = [0, 0, 0, 0, 0, 0], A = gr.slots[si].A; v[ax] = 1; for (var q = 0; q < 3; q++) v[3 + q] = A[ax][q]; return v; }
+  function zeros(n) { var o = []; while (n-- > 0) o.push(0); return o; }
+  function solveWith(gr, j, k, val, tw) {
+    var same = twEq(tw, gr.tw), m = tw ? 9 : 6, EPS = 1e-9;
+    var x0 = gr.c.concat(gr.h, tw ? (same ? gr.h2 : [0, 0, 0]) : []), M = [], rhs = [], i, r, a, b, q;
+    var mats = gr.slots.map(function (s) { return tw ? (same ? s.A2 : slotFrame(gr.ax0, s.yaw, s.pitch, tw).A) : null; });
+    for (a = 0; a < m; a++) { M.push(zeros(m)); M[a][a] = EPS; rhs.push(EPS * x0[a]); }
+    function row(si, ax) {
+      var v = zeros(m), A = gr.slots[si].A;
+      v[ax] = 1;
+      for (var z = 0; z < 3; z++) { v[3 + z] = A[ax][z]; if (tw) v[6 + z] = mats[si][ax][z]; }
+      return v;
+    }
     for (i = 0; i < gr.slots.length; i++) for (r = 0; r < 3; r++) {
       if (i === j && r === k) continue;
       var v = row(i, r);
-      for (a = 0; a < 6; a++) { for (b = 0; b < 6; b++) M[a][b] += v[a] * v[b]; rhs[a] += v[a] * gr.slots[i].d[r]; }
+      for (a = 0; a < m; a++) { for (b = 0; b < m; b++) M[a][b] += v[a] * v[b]; rhs[a] += v[a] * gr.slots[i].d[r]; }
     }
     var cv = row(j, k), K = [], B = rhs.slice();
-    for (a = 0; a < 6; a++) K.push(M[a].slice(0, 6).concat(cv[a]));
+    for (a = 0; a < m; a++) K.push(M[a].concat(cv[a]));
     K.push(cv.concat(0)); B.push(val);
-    var x = gauss(K, B).slice(0, 6).map(function (u) { return Math.round(u * 1e6) / 1e6; });
-    var c = x.slice(0, 3), h = x.slice(3), moved = false;
+    var x = gauss(K, B).slice(0, m).map(function (u) { return Math.round(u * 1e6) / 1e6; });
+    var c = x.slice(0, 3), h = x.slice(3, 6), h2 = tw ? x.slice(6) : [0, 0, 0], res = 0;
     gr.slots.forEach(function (s, si) {
-      for (var q = 0; q < 3; q++) {
+      for (q = 0; q < 3; q++) {
         if (si === j && q === k) continue;
-        var nv = c[q] + s.A[q][0] * h[0] + s.A[q][1] * h[1] + s.A[q][2] * h[2];
-        if (Math.abs(nv - s.d[q]) > 1e-5) moved = true;
+        var nv = c[q] + dot(s.A[q], h) + (tw ? dot(mats[si][q], h2) : 0);
+        res = Math.max(res, Math.abs(nv - s.d[q]));
       }
     });
-    return { c: c, h: h, moved: moved };
+    return { c: c, h: h, h2: h2, tw: tw, res: res };
+  }
+  function nestSolve(gr, j, k, val) {
+    var cand = [gr.tw || null], best = null, i, s;
+    if (!gr.lock) {
+      if (gr.tw) cand.push(null);
+      TW.forEach(function (t) { if (!twEq([t], gr.tw)) cand.push([t]); });
+    }
+    for (i = 0; i < cand.length && !(best && best.res <= 1e-5); i++) {
+      s = solveWith(gr, j, k, val, cand[i]);
+      if (!best || s.res < best.res - 1e-6) best = s;
+    }
+    best.moved = best.res > 1e-5;
+    best.rot = best.tw && !twEq(best.tw, gr.tw) ? best.tw.map(relText).join(' rotated ') : '';
+    return best;
   }
   function locText(v) { return v.map(function (x) { x = +x.toFixed(6); return x === 0 ? '^' : '^' + x; }).join(''); }
   function nestChips(info, gs) {
@@ -606,7 +676,12 @@ window.Exec = (function () {
     var C = [0, 0, 0], out = info.prefix.slice();
     gs.forEach(function (g) { C = addv(C, g.c); });
     if (!zero(C)) out.push('positioned ' + locText(C));
-    gs.forEach(function (g) { out.push('rotated as ' + g.sel); if (!zero(g.h)) out.push('positioned ' + locText(g.h)); });
+    gs.forEach(function (g, i) {
+      var tw = g.tw ? twNorm(g.tw) : [], h = g.h, h2 = g.h2 || [0, 0, 0], keep = (info.groups[i] || {}).lock;
+      if (!tw.length) { h = addv(h, h2); h2 = [0, 0, 0]; }
+      out.push('rotated as ' + g.sel); if (!zero(h)) out.push('positioned ' + locText(h));
+      if (tw.length && (keep || !zero(h2))) { tw.forEach(function (t) { out.push('rotated ' + relText(t)); }); if (!zero(h2)) out.push('positioned ' + locText(h2)); }
+    });
     return out;
   }
   return { nestInfo: nestInfo, nestSolve: nestSolve, nestChips: nestChips, normalizeCoords: normalizeCoords, parseRun: parseRun, normalizeChip: normalizeChip, splitCommand: splitCommand, run: run, effPos: effPos, vecs: vecs };
@@ -899,7 +974,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function num(s) { var v = parseFloat(s); return isNaN(v) ? 0 : v; }
   function validNum(s) { return /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(String(s)); }
   function mk(type, o) {
-    var it = { id: state.next++, type: type, pos: ['0', '0', '0'], pitch: '0', yaw: '0', name: '', tag: '', chips: [], pc: '~~~', nest: false, nsel: '@e[type=armor_stand]', nc: [], ngc: [] };
+    var it = { id: state.next++, type: type, pos: ['0', '0', '0'], pitch: '0', yaw: '0', name: '', tag: '', chips: [], pc: '~~~', nest: false, nsel: '', nc: [], ngc: [] };
     if (o) for (var k in o) it[k] = o[k];
     return it;
   }
@@ -908,7 +983,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     try {
       var d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (d && Array.isArray(d.items) && d.items.every(function (i) { return KINDS[i.type] && Array.isArray(i.pos) && i.pos.length === 3; })) {
-        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.name || '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [], pc: typeof i.pc === 'string' && i.pc.trim() ? i.pc : '~~~', nest: !!i.nest, nsel: typeof i.nsel === 'string' && i.nsel.trim() ? i.nsel : '@e[type=armor_stand]', nc: Array.isArray(i.nc) && i.nc.every(function (v) { return Array.isArray(v) && v.length === 3 && v.every(isFinite); }) ? i.nc : [], ngc: Array.isArray(i.ngc) ? i.ngc.map(Boolean) : [] }); });
+        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.name || '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [], pc: typeof i.pc === 'string' && i.pc.trim() ? i.pc : '~~~', nest: !!i.nest, nsel: typeof i.nsel === 'string' && i.nsel.trim() && i.nsel !== '@e[type=armor_stand]' ? i.nsel : '', nc: Array.isArray(i.nc) && i.nc.every(function (v) { return Array.isArray(v) && v.length === 3 && v.every(isFinite); }) ? i.nc : [], ngc: Array.isArray(i.ngc) ? i.ngc.map(Boolean) : [] }); });
         state.next = Math.max(d.next || 1, 1 + Math.max(0, Math.max.apply(null, state.items.map(function (i) { return i.id; }))));
         return state.items.length > 0;
       }
@@ -954,7 +1029,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       var b = blockXYZ(it).map(Number);
       var res = E.run(it.chips, scene, { pos: [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], yaw: 0, pitch: 0 }, { runCoords: it.pc });
       results.push({ item: it, res: res });
-      if (it.nest) try { var ni = nests[it.id] = E.nestInfo(it.chips, scene, { pos: [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], yaw: 0, pitch: 0 }, it.nsel, it.pc, it.nc); if (ni.groups) it.nc = ni.groups.map(function (g) { return g.c; }); } catch (e) { nests[it.id] = { err: String(e && e.message || e) }; }
+      if (it.nest) try { var ni = nests[it.id] = E.nestInfo(it.chips, scene, { pos: [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], yaw: 0, pitch: 0 }, nestDef(it), it.pc, it.nc); if (ni.groups) it.nc = ni.groups.map(function (g) { return g.c; }); } catch (e) { nests[it.id] = { err: String(e && e.message || e) }; }
     });
     maxT = 0; results.forEach(function (r) { maxT = Math.max(maxT, r.res.trace.length - 1); });
     if (!keepT) { anim.t = maxT; anim.playing = false; } else anim.t = Math.min(anim.t, maxT);
@@ -1355,9 +1430,15 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     x.addEventListener('click', function () { it.chips.splice(i, 1); changed(it, true); });
     c.appendChild(inp); c.appendChild(bd); c.appendChild(x); return c;
   }
+  function nestAuto() {
+    var st = 0, bt = 0;
+    scene.entities.forEach(function (e) { if (e.kind === 'armor_stand') st++; else if (e.kind === 'boat') bt++; });
+    return !st && bt ? '@e[type=boat]' : '@e[type=armor_stand]';
+  }
+  function nestDef(it) { return it.nsel || nestAuto(); }
   function nestFmt(x) { return String(+x.toFixed(6)); }
   function nestGs(ni, gi, o) {
-    return ni.groups.map(function (x, i) { return i === gi ? { c: o.c || x.c, h: o.h || x.h, sel: o.sel || x.sel } : { c: x.c, h: x.h, sel: x.sel }; });
+    return ni.groups.map(function (x, i) { var s = i === gi ? o : {}; return { c: s.c || x.c, h: s.h || x.h, sel: s.sel || x.sel, tw: 'tw' in s ? s.tw : x.tw, h2: s.h2 || x.h2 }; });
   }
   function nestApply(it, row, ni, gs) {
     it.chips = E.nestChips(ni, gs); it.nc = gs.map(function (g) { return g.c; });
@@ -1377,11 +1458,12 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function nestEdit(it, row, gi, k, q, v) {
     var ni = nests[it.id], g = ni && ni.groups && ni.groups[gi];
     if (!g || g.err || !validNum(v)) return;
-    var s = E.nestSolve(g, k, q, parseFloat(v));
-    row._nnote = s.moved; nestApply(it, row, ni, nestGs(ni, gi, { c: s.c, h: s.h }));
+    var s = E.nestSolve(g, k, q, parseFloat(v)), same = g.slots.every(function (x) { return x.pitch === g.slots[0].pitch; });
+    row._nnote = s.moved ? (q === 1 && same ? 'Other particles moved too: entities with the same pitch (like armor stands) always share one height.' : 'Other particles moved too: this group has too few free numbers for that.') : s.rot ? 'Added "rotated ' + s.rot + '" so this axis can move alone.' : '';
+    nestApply(it, row, ni, nestGs(ni, gi, { c: s.c, h: s.h, tw: s.tw, h2: s.h2 }));
   }
   function nestSel(it, row, gi, inp) {
-    var ni = nests[it.id], v = inp.value.trim() || '@e[type=armor_stand]';
+    var ni = nests[it.id], v = inp.value.trim() || nestAuto();
     var t = E.run(['rotated as ' + v], scene, { pos: [0, 0, 0], yaw: 0, pitch: 0 }, { runCoords: '~~~' });
     if (t.error) { row._nselErr = t.error.msg; inp.classList.add('bad'); nestSync(it, row); return; }
     row._nselErr = ''; inp.classList.remove('bad'); inp.value = v; row._nnote = false;
@@ -1391,7 +1473,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function nestAdd(it, row) {
     var ni = nests[it.id]; if (!ni || !ni.groups) return;
     var gs = nestGs(ni, -1, {});
-    gs.push({ c: [0, 0, 0], h: [0, 0, 0], sel: it.nsel });
+    gs.push({ c: [0, 0, 0], h: [0, 0, 0], sel: gs[gs.length - 1].sel, tw: null, h2: [0, 0, 0] });
     row._nnote = false; nestApply(it, row, ni, gs);
   }
   function nestGroup(it, row, gi, g) {
@@ -1437,7 +1519,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       msg = row._nselErr;
       if (!msg) {
         note = true;
-        msg = row._nnote ? 'Other particles moved too: one group has only 6 free numbers.' : !ni.real ? 'No "rotated as" group yet: editing a value adds it.' : ni.nb > 1 ? 'Showing branch 1 of ' + ni.nb + '; edits apply to all branches.' : (note = false, '');
+        msg = row._nnote ? row._nnote : !ni.real ? 'No "rotated as" group yet: editing a value adds it.' : ni.nb > 1 ? 'Showing branch 1 of ' + ni.nb + '; edits apply to all branches.' : (note = false, '');
       }
     }
     row._nerr.className = 'errmsg' + (note ? ' note' : ''); row._nerr.textContent = msg;
