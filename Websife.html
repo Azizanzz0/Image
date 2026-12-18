@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -242,10 +242,10 @@ body{overflow:auto}
 <div class="app">
 <header class="topbar glass">
     <div class="brand"><div class="logo" data-i="cube"></div><div><b>Player Animator <span>Studio</span></b><small>Stop_Expression · playanimation</small></div></div>
-    <button class="ibtn" id="undoBtn" title="Urungkan (Ctrl+Z)" aria-label="Urungkan" data-i="undo"></button>
-    <button class="ibtn" id="redoBtn" title="Ulangi (Ctrl+Y)" aria-label="Ulangi" data-i="redo"></button>
-    <button class="ibtn" id="themeBtn" title="Ganti tema" aria-label="Ganti tema" data-i="moon"></button>
-    <button class="btn pri" id="copyTop" title="Salin kode (Ctrl+Shift+C)"><span data-i="copy"></span><span class="lbl">Salin kode</span><span class="badge" id="lenBadge">0</span></button>
+    <button class="ibtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" data-i="undo"></button>
+    <button class="ibtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo" data-i="redo"></button>
+    <button class="ibtn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme" data-i="moon"></button>
+    <button class="btn pri" id="copyTop" title="Copy code (Ctrl+Shift+C)"><span data-i="copy"></span><span class="lbl">Copy code</span><span class="badge" id="lenBadge">0</span></button>
 </header>
 
 <section class="viewer glass" id="viewer" data-mode="preview">
@@ -253,30 +253,30 @@ body{overflow:auto}
         <div class="stage" id="stage" data-bd="studio">
             <div class="bd"></div>
             <div class="ov tl"><div class="pill">
-                <button class="seg on" id="mPrev"><span data-i="play" style="width:14px"></span>Pratinjau</button>
+                <button class="seg on" id="mPrev"><span data-i="play" style="width:14px"></span>Preview</button>
                 <button class="seg" id="mPose"><span data-i="move" style="width:14px"></span>Pose</button>
             </div></div>
             <div class="ov tr"><div class="pill">
-                <select id="viewSel" title="Sudut kamera" aria-label="Sudut kamera"><option value="">Kamera</option><option value="def">Default</option><option value="front">Depan</option><option value="back">Belakang</option><option value="left">Kiri</option><option value="right">Kanan</option><option value="top">Atas</option></select>
-                <button class="ibtn" id="shotBtn" title="Simpan gambar PNG" aria-label="Simpan PNG" data-i="camera"></button>
-                <button class="ibtn" id="fsBtn" title="Layar penuh (F)" aria-label="Layar penuh" data-i="full"></button>
+                <select id="viewSel" title="Camera angle" aria-label="Camera angle"><option value="">Camera</option><option value="def">Default</option><option value="front">Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select>
+                <button class="ibtn" id="shotBtn" title="Save PNG image" aria-label="Save PNG" data-i="camera"></button>
+                <button class="ibtn" id="fsBtn" title="Fullscreen (F)" aria-label="Fullscreen" data-i="full"></button>
             </div></div>
-            <div class="ov br" id="keyDock" style="display:none"><div class="pill"><button class="seg on" id="keyQuick" title="Kunci pose di playhead (K)"><span data-i="diamond" style="width:14px"></span>Kunci pose</button></div></div>
-            <div class="hint" id="hint">Seret untuk memutar kamera · gulir untuk zoom</div>
-            <div class="dropmsg">Lepaskan gambar skin di sini</div>
+            <div class="ov br" id="keyDock" style="display:none"><div class="pill"><button class="seg on" id="keyQuick" title="Key pose at playhead (K)"><span data-i="diamond" style="width:14px"></span>Key pose</button></div></div>
+            <div class="hint" id="hint">Drag to orbit the camera · scroll to zoom</div>
+            <div class="dropmsg">Drop a skin image here</div>
         </div>
         <div class="insp-slot" id="inspSlot"></div>
     </div>
     <div class="tl" id="timeline">
         <div class="tl-top">
-            <button class="ibtn" id="tToStart" title="Ke awal" aria-label="Ke awal" data-i="first"></button>
-            <button class="ibtn on" id="tPlay" title="Putar / jeda (Spasi)" aria-label="Putar atau jeda" data-i="pause"></button>
-            <button class="ibtn" id="tToEnd" title="Ke akhir" aria-label="Ke akhir" data-i="last"></button>
+            <button class="ibtn" id="tToStart" title="To start" aria-label="To start" data-i="first"></button>
+            <button class="ibtn on" id="tPlay" title="Play / pause (Space)" aria-label="Play or pause" data-i="pause"></button>
+            <button class="ibtn" id="tToEnd" title="To end" aria-label="To end" data-i="last"></button>
             <span class="time" id="tTime">0.00s</span>
             <span class="sp"></span>
-            <button class="ibtn" id="tLoop" title="Ulangi terus" aria-label="Ulangi terus" data-i="loop"></button>
-            <select id="tSpeed" title="Kecepatan"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-            <button class="ibtn" id="tExpand" title="Perbesar track" aria-label="Perbesar track" data-i="chev"></button>
+            <button class="ibtn" id="tLoop" title="Loop" aria-label="Loop" data-i="loop"></button>
+            <select id="tSpeed" title="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+            <button class="ibtn" id="tExpand" title="Expand tracks" aria-label="Expand tracks" data-i="chev"></button>
         </div>
         <div class="tl-area" id="tlArea"></div>
     </div>
@@ -284,59 +284,59 @@ body{overflow:auto}
 
 <aside class="panel glass">
     <nav class="tabs" id="tabs">
-        <button class="on" data-tab="anim"><span data-i="film"></span><span class="t">Animasi</span></button>
+        <button class="on" data-tab="anim"><span data-i="film"></span><span class="t">Animation</span></button>
         <button data-tab="pose"><span data-i="move"></span><span class="t">Pose</span></button>
-        <button data-tab="scene"><span data-i="sun"></span><span class="t">Tampilan</span></button>
-        <button data-tab="code"><span data-i="code"></span><span class="t">Kode</span></button>
+        <button data-tab="scene"><span data-i="sun"></span><span class="t">Scene</span></button>
+        <button data-tab="code"><span data-i="code"></span><span class="t">Code</span></button>
     </nav>
     <div class="pbody">
         <div class="tabpane on" id="tab-anim">
-            <div class="grp"><span class="cap">Opsi</span><div class="chips">
-                <label class="chip"><input type="checkbox" id="mirrorArms" checked>Mirror lengan</label>
-                <label class="chip"><input type="checkbox" id="mirrorLegs">Mirror kaki</label>
+            <div class="grp"><span class="cap">Options</span><div class="chips">
+                <label class="chip"><input type="checkbox" id="mirrorArms" checked>Mirror arms</label>
+                <label class="chip"><input type="checkbox" id="mirrorLegs">Mirror legs</label>
                 <label class="chip"><input type="checkbox" id="playerRiding">Riding</label>
             </div></div>
             <div class="grp row">
-                <select id="presetSel" class="fld" style="flex:1;min-width:140px;height:34px" aria-label="Contoh animasi"></select>
+                <select id="presetSel" class="fld" style="flex:1;min-width:140px;height:34px" aria-label="Example animations"></select>
                 <button class="btn" id="addBoneBtn"><span data-i="plus" style="width:15px"></span>Bone</button>
-                <button class="btn dng" id="clearBtn" title="Hapus semua bone"><span data-i="trash" style="width:15px"></span></button>
+                <button class="btn dng" id="clearBtn" title="Delete all bones"><span data-i="trash" style="width:15px"></span></button>
             </div>
             <div id="bonesContainer"></div>
         </div>
         <div class="tabpane" id="tab-pose"><div id="inspector"></div></div>
         <div class="tabpane" id="tab-scene">
-            <div class="grp"><span class="cap">Latar</span><div class="swatches" id="swatches"></div>
-                <div class="row" id="flatRow" style="margin-top:8px;display:none"><span class="cap" style="margin:0">Warna</span><input type="color" id="flatColor" value="#5a6a8a"></div></div>
-            <div class="grp"><span class="cap">Cahaya</span><div id="lightSliders"></div>
-                <div class="row"><span class="cap" style="margin:0">Warna</span><input type="color" id="kc" title="Warna cahaya utama"><input type="color" id="fc" title="Warna cahaya isi"></div></div>
-            <div class="grp"><span class="cap">Efek</span><div class="chips">
-                <label class="chip"><input type="checkbox" id="optShadow" checked>Bayangan</label>
+            <div class="grp"><span class="cap">Background</span><div class="swatches" id="swatches"></div>
+                <div class="row" id="flatRow" style="margin-top:8px;display:none"><span class="cap" style="margin:0">Color</span><input type="color" id="flatColor" value="#5a6a8a"></div></div>
+            <div class="grp"><span class="cap">Lighting</span><div id="lightSliders"></div>
+                <div class="row"><span class="cap" style="margin:0">Color</span><input type="color" id="kc" title="Key light color"><input type="color" id="fc" title="Fill light color"></div></div>
+            <div class="grp"><span class="cap">Effects</span><div class="chips">
+                <label class="chip"><input type="checkbox" id="optShadow" checked>Shadow</label>
                 <label class="chip"><input type="checkbox" id="optGrid" checked>Grid</label>
                 <label class="chip"><input type="checkbox" id="optBloom">Bloom</label>
             </div><div id="fxSliders"></div></div>
-            <div class="grp"><span class="cap">Kualitas</span><select id="qualSel" class="fld" style="width:100%;height:34px"><option value="0">Hemat baterai</option><option value="1">Normal</option><option value="2">Tinggi</option></select></div>
+            <div class="grp"><span class="cap">Quality</span><select id="qualSel" class="fld" style="width:100%;height:34px"><option value="0">Battery saver</option><option value="1">Normal</option><option value="2">High</option></select></div>
             <div class="grp"><span class="cap">Skin</span><div class="skin"><canvas id="skinThumb" width="56" height="56"></canvas>
-                <div class="row"><button class="btn" id="skinUp"><span data-i="upload" style="width:15px"></span>Unggah</button><button class="btn" id="skinReset">Bawaan</button></div>
+                <div class="row"><button class="btn" id="skinUp"><span data-i="upload" style="width:15px"></span>Upload</button><button class="btn" id="skinReset">Default</button></div>
                 <input type="file" id="fileUpload" accept="image/*" hidden></div></div>
             <div class="grp"><span class="cap">Render PNG</span><div class="row">
                 <select id="shotScale" class="fld" style="height:34px"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
-                <label class="chip"><input type="checkbox" id="shotBg">Dengan latar</label>
-                <button class="btn pri" id="shotBtn2" style="margin-left:auto"><span data-i="camera" style="width:15px"></span>Simpan</button></div></div>
-            <div class="note">Latar hutan: foto Low Poly Tree Scene oleh Nicholas-3D (Sketchfab).</div>
+                <label class="chip"><input type="checkbox" id="shotBg">With background</label>
+                <button class="btn pri" id="shotBtn2" style="margin-left:auto"><span data-i="camera" style="width:15px"></span>Save</button></div></div>
+            <div class="note">Forest background: Low Poly Tree Scene photo by Nicholas-3D (Sketchfab).</div>
         </div>
         <div class="tabpane" id="tab-code">
             <div class="grp row sb">
-                <div class="seg3" style="grid-template-columns:repeat(2,auto);width:auto"><button class="on" data-out="expr" style="padding:0 14px">Ekspresi</button><button data-out="cmd" style="padding:0 14px">Perintah</button></div>
+                <div class="seg3" style="grid-template-columns:repeat(2,auto);width:auto"><button class="on" data-out="expr" style="padding:0 14px">Expression</button><button data-out="cmd" style="padding:0 14px">Command</button></div>
                 <span class="note" style="margin:0" id="lenInfo"></span>
             </div>
             <textarea id="output" class="out" readonly spellcheck="false"></textarea>
             <div id="cmdFields" class="grp" style="display:none;margin-top:10px">
                 <span class="cap">/playanimation</span>
-                <div class="cmdrow"><input type="text" id="cSel" placeholder="@a" aria-label="Target"><input type="text" id="cAnim" placeholder="animation.xxx" aria-label="Animasi"><input type="text" id="cNext" placeholder="n" aria-label="Next state"><input type="text" id="cBlend" placeholder="0" aria-label="Blend out"></div>
+                <div class="cmdrow"><input type="text" id="cSel" placeholder="@a" aria-label="Target"><input type="text" id="cAnim" placeholder="animation.xxx" aria-label="Animation"><input type="text" id="cNext" placeholder="n" aria-label="Next state"><input type="text" id="cBlend" placeholder="0" aria-label="Blend out"></div>
             </div>
             <div class="row" style="margin-top:12px">
-                <button class="btn pri" id="copyBtn"><span data-i="copy" style="width:15px"></span>Salin</button>
-                <button class="btn" id="importBtn"><span data-i="import" style="width:15px"></span>Impor</button>
+                <button class="btn pri" id="copyBtn"><span data-i="copy" style="width:15px"></span>Copy</button>
+                <button class="btn" id="importBtn"><span data-i="import" style="width:15px"></span>Import</button>
             </div>
         </div>
     </div>
@@ -345,15 +345,15 @@ body{overflow:auto}
 
 <div class="modal" id="importOverlay"><div class="mbox">
     <div id="importPhaseInput">
-        <h2>Impor Stop_Expression</h2>
-        <textarea id="importInput" placeholder="Tempel Stop_Expression di sini..." spellcheck="false"></textarea>
+        <h2>Import Stop_Expression</h2>
+        <textarea id="importInput" placeholder="Paste Stop_Expression here..." spellcheck="false"></textarea>
         <div id="importError" class="imperr"></div>
-        <div class="macts"><button class="btn" id="impCancel">Batal</button><button class="btn pri" id="impGo">Impor</button></div>
+        <div class="macts"><button class="btn" id="impCancel">Cancel</button><button class="btn pri" id="impGo">Import</button></div>
     </div>
     <div id="importPhaseConfirm" style="display:none">
-        <h2>Ganti semua keyframe?</h2>
-        <p>Semua keyframe saat ini akan diganti dengan data impor. Bisa diurungkan dengan Ctrl+Z.</p>
-        <div class="macts"><button class="btn" id="impBack">Batal</button><button class="btn pri" id="impReplace">Ganti</button></div>
+        <h2>Replace all keyframes?</h2>
+        <p>All current keyframes will be replaced with the imported data. You can undo this with Ctrl+Z.</p>
+        <div class="macts"><button class="btn" id="impBack">Cancel</button><button class="btn pri" id="impReplace">Replace</button></div>
     </div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -408,8 +408,8 @@ const boneVariables = [
     "v.leftarm.x", "v.leftarm.y", "v.leftarm.z", "v.leftarm.ypos"
 ];
 const BONE_GROUPS = [
-    ['Root', /^v\.root\./], ['Body', /^v\.body\./], ['Skala Body + Head', /^v\.body_head\./], ['Head', /^v\.head\./],
-    ['Lengan kanan', /^v\.rightarm\./], ['Lengan kiri', /^v\.leftarm\./], ['Kaki', /^v\.(right|left)leg\./]
+    ['Root', /^v\.root\./], ['Body', /^v\.body\./], ['Body + Head scale', /^v\.body_head\./], ['Head', /^v\.head\./],
+    ['Right arm', /^v\.rightarm\./], ['Left arm', /^v\.leftarm\./], ['Legs', /^v\.(right|left)leg\./]
 ];
 const boneOptsHTML = sel => BONE_GROUPS.map(([label, re]) =>
     `<optgroup label="${label}">${boneVariables.filter(v => re.test(v)).map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${v}</option>`).join('')}</optgroup>`).join('');
@@ -451,28 +451,28 @@ const easeOptsHTML = sel => easeList.map(e => `<option value="${e}"${sel === e ?
 
 const seg = (start, dur, val1, val2, ease) => ({ start, dur, val1, val2, ease });
 const PRESETS = {
-    swing: ['Ayun tangan', [{ bone: 'v.rightarm.x', segments: [seg(0, .5, 0, -90, 'ease_out_back'), seg(.5, .5, 0, 0, 'ease_in_out_sine')] }]],
-    wave: ['Lambai tangan', [
+    swing: ['Arm swing', [{ bone: 'v.rightarm.x', segments: [seg(0, .5, 0, -90, 'ease_out_back'), seg(.5, .5, 0, 0, 'ease_in_out_sine')] }]],
+    wave: ['Wave', [
         { bone: 'v.rightarm.x', segments: [seg(0, .35, 0, -150, 'ease_out_sine'), seg(1.55, .35, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.rightarm.z', segments: [seg(.35, .3, 0, 22, 'ease_in_out_sine'), seg(.65, .3, 0, -22, 'ease_in_out_sine'), seg(.95, .3, 0, 22, 'ease_in_out_sine'), seg(1.25, .3, 0, 0, 'ease_in_out_sine')] }]],
-    nod: ['Angguk', [{ bone: 'v.head.x', segments: [seg(0, .25, 0, 22, 'ease_out_sine'), seg(.25, .25, 0, -6, 'ease_in_out_sine'), seg(.5, .25, 0, 0, 'ease_in_out_sine')] }]],
-    shake: ['Geleng kepala', [{ bone: 'v.head.y', segments: [seg(0, .2, 0, 35, 'ease_out_sine'), seg(.2, .4, 0, -35, 'ease_in_out_sine'), seg(.6, .4, 0, 35, 'ease_in_out_sine'), seg(1, .2, 0, 0, 'ease_in_sine')] }]],
-    bow: ['Hormat', [
+    nod: ['Nod', [{ bone: 'v.head.x', segments: [seg(0, .25, 0, 22, 'ease_out_sine'), seg(.25, .25, 0, -6, 'ease_in_out_sine'), seg(.5, .25, 0, 0, 'ease_in_out_sine')] }]],
+    shake: ['Shake head', [{ bone: 'v.head.y', segments: [seg(0, .2, 0, 35, 'ease_out_sine'), seg(.2, .4, 0, -35, 'ease_in_out_sine'), seg(.6, .4, 0, 35, 'ease_in_out_sine'), seg(1, .2, 0, 0, 'ease_in_sine')] }]],
+    bow: ['Bow', [
         { bone: 'v.body.x', segments: [seg(0, .5, 0, 45, 'ease_out_sine'), seg(1, .5, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.head.x', segments: [seg(0, .5, 0, 10, 'ease_out_sine'), seg(1, .5, 0, 0, 'ease_in_out_sine')] }]],
-    kick: ['Tendang', [
+    kick: ['Kick', [
         { bone: 'v.rightleg.x', segments: [seg(0, .2, 0, 20, 'ease_out_sine'), seg(.2, .15, 0, -85, 'ease_out_quad'), seg(.5, .35, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.body.x', segments: [seg(0, .2, 0, -8, 'ease_out_sine'), seg(.2, .15, 0, 10, 'ease_out_quad'), seg(.5, .35, 0, 0, 'ease_in_out_sine')] }], { ml: false }],
-    jump: ['Lompat', [
+    jump: ['Jump', [
         { bone: 'v.root.ypos', segments: [seg(0, .2, 0, -2, 'ease_out_sine'), seg(.2, .3, 0, 10, 'ease_out_quad'), seg(.5, .3, 0, 0, 'ease_in_quad')] },
         { bone: 'v.rightarm.x', segments: [seg(0, .2, 0, 20, 'ease_out_sine'), seg(.2, .3, 0, -150, 'ease_out_quad'), seg(.5, .5, 0, 0, 'ease_in_out_sine')] }]],
-    spin: ['Putar badan', [{ bone: 'v.body.y', segments: [seg(0, 1, 0, 360, 'ease_in_out_cubic')] }]],
-    walk: ['Jalan', [
+    spin: ['Spin', [{ bone: 'v.body.y', segments: [seg(0, 1, 0, 360, 'ease_in_out_cubic')] }]],
+    walk: ['Walk', [
         { bone: 'v.rightleg.x', segments: [seg(0, .4, 0, 35, 'ease_in_out_sine'), seg(.4, .8, 0, -35, 'ease_in_out_sine'), seg(1.2, .4, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.leftleg.x', segments: [seg(0, .4, 0, -35, 'ease_in_out_sine'), seg(.4, .8, 0, 35, 'ease_in_out_sine'), seg(1.2, .4, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.rightarm.x', segments: [seg(0, .4, 0, -30, 'ease_in_out_sine'), seg(.4, .8, 0, 30, 'ease_in_out_sine'), seg(1.2, .4, 0, 0, 'ease_in_out_sine')] },
         { bone: 'v.leftarm.x', segments: [seg(0, .4, 0, 30, 'ease_in_out_sine'), seg(.4, .8, 0, -30, 'ease_in_out_sine'), seg(1.2, .4, 0, 0, 'ease_in_out_sine')] }], { ma: false, ml: false }],
-    pulse: ['Besar-kecil', [
+    pulse: ['Grow & shrink', [
         { bone: 'v.body_head.xzscale', segments: [seg(0, .4, 1, 1.4, 'ease_out_back'), seg(.4, .4, 0, 1, 'ease_in_out_sine')] },
         { bone: 'v.body_head.yscale', segments: [seg(0, .4, 1, 1.4, 'ease_out_back'), seg(.4, .4, 0, 1, 'ease_in_out_sine')] }]]
 };
@@ -496,15 +496,15 @@ function restoreState(json) {
     $('mirrorArms').checked = s.ma; $('mirrorLegs').checked = s.ml; $('playerRiding').checked = s.rd;
     renderBones();
 }
-function undo() { if (!hist.u.length) return; hist.r.push(snapState()); restoreState(hist.u.pop()); hist.tag = ''; updUndo(); toast('Dibatalkan'); }
-function redo() { if (!hist.r.length) return; hist.u.push(snapState()); restoreState(hist.r.pop()); hist.tag = ''; updUndo(); toast('Diulang'); }
+function undo() { if (!hist.u.length) return; hist.r.push(snapState()); restoreState(hist.u.pop()); hist.tag = ''; updUndo(); toast('Undone'); }
+function redo() { if (!hist.r.length) return; hist.u.push(snapState()); restoreState(hist.r.pop()); hist.tag = ''; updUndo(); toast('Redone'); }
 function updUndo() { $('undoBtn').disabled = !hist.u.length; $('redoBtn').disabled = !hist.r.length; }
 
 const unusedBone = () => boneVariables.find(v => !data.some(b => b.bone === v)) || boneVariables[0];
 function addBone() { pushHist(); const v = unusedBone(); data.push({ bone: v, segments: [seg(0, .5, restVal(v), v.includes('scale') ? 1.2 : 45, 'lerp')] }); renderBones(); selectTrack(data.length - 1); }
 function removeBone(b) { pushHist(); data.splice(b, 1); renderBones(); }
 function dupBone(b) { pushHist(); const c = cloneData(data[b]); c.bone = unusedBone(); data.splice(b + 1, 0, c); renderBones(); }
-function clearAll() { if (!data.length) return; pushHist(); data = []; renderBones(); toast('Semua bone dihapus · Ctrl+Z untuk batal'); }
+function clearAll() { if (!data.length) return; pushHist(); data = []; renderBones(); toast('All bones deleted · Ctrl+Z to undo'); }
 function removeSeg(b, s) { pushHist(); data[b].segments.splice(s, 1); renderBones(); }
 function updateBone(b, val) { pushHist(); data[b].bone = val; changed(); }
 function updateSeg(b, s, key, val) {
@@ -526,7 +526,7 @@ function validateStart(b, s, val) {
         if (Math.abs(v - prev.start) > 1e-6 && v < minEnd) {
             const input = $(`start-${b}-${s}`), err = $(`err-${b}-${s}`);
             input.style.color = input.style.borderColor = 'var(--danger)';
-            err.textContent = `Pakai ${prev.start} atau ≥ ${minEnd}`;
+            err.textContent = `Use ${prev.start} or ≥ ${minEnd}`;
             err.classList.add('show');
             pushHist(); data[b].segments[s].start = minEnd; changed();
             setTimeout(() => {
@@ -581,16 +581,16 @@ function generate() {
     const t = outMode === 'cmd' ? cmdText() : expression();
     $('output').value = t;
     $('lenBadge').textContent = t.length;
-    $('lenInfo').textContent = `${t.length} karakter`;
+    $('lenInfo').textContent = `${t.length} characters`;
 }
 function changed() { generate(); renderTimeline(); saveSoon(); }
 
 function copyText(t, msg) {
-    const ok = () => toast(msg || 'Tersalin ke clipboard');
-    const fallback = () => { const o = $('output'), keep = o.value; o.value = t; o.select(); o.setSelectionRange(0, t.length); try { document.execCommand('copy'); ok(); } catch (_) { toast('Gagal menyalin'); } o.value = keep; };
+    const ok = () => toast(msg || 'Copied to clipboard');
+    const fallback = () => { const o = $('output'), keep = o.value; o.value = t; o.select(); o.setSelectionRange(0, t.length); try { document.execCommand('copy'); ok(); } catch (_) { toast('Copy failed'); } o.value = keep; };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
 }
-const copyCode = () => copyText($('output').value, outMode === 'cmd' ? 'Perintah tersalin' : 'Stop_Expression tersalin');
+const copyCode = () => copyText($('output').value, outMode === 'cmd' ? 'Command copied' : 'Stop_Expression copied');
 
 let toastT;
 function toast(m) {
@@ -705,8 +705,8 @@ function attemptImport() {
     const text = $('importInput').value.trim(), parsed = text && parseStopExpression(text);
     if (!parsed || !parsed.data.length) {
         $('importError').textContent = text
-            ? 'Ini tidak terlihat seperti Stop_Expression yang valid. Periksa kodenya lalu coba lagi.'
-            : 'Tempel Stop_Expression terlebih dahulu.';
+            ? 'This does not look like a valid Stop_Expression. Check the code and try again.'
+            : 'Paste a Stop_Expression first.';
         return show('importError', true);
     }
     show('importError', false);
@@ -722,7 +722,7 @@ function confirmReplaceImport() {
     closeImportModal();
     animTime = 0;
     renderBones();
-    toast('Impor berhasil');
+    toast('Import successful');
 }
 
 function loadPreset(id) {
@@ -733,7 +733,7 @@ function loadPreset(id) {
     $('mirrorArms').checked = o.ma !== false; $('mirrorLegs').checked = !!o.ml;
     animTime = 0; manualPose = {};
     renderBones();
-    toast(`Contoh dimuat: ${p[0]} · Ctrl+Z untuk batal`);
+    toast(`Example loaded: ${p[0]} · Ctrl+Z to undo`);
 }
 
 const SKEY = 'player-animator-studio.v2';
@@ -879,9 +879,9 @@ function resetSkin() {
     });
 }
 function loadSkinFile(file) {
-    if (!file || !/^image\//.test(file.type)) return toast('File harus berupa gambar');
+    if (!file || !/^image\//.test(file.type)) return toast('File must be an image');
     const img = new Image();
-    img.onload = () => { setTexture(new THREE.Texture(img)); URL.revokeObjectURL(img.src); toast('Skin diganti'); };
+    img.onload = () => { setTexture(new THREE.Texture(img)); URL.revokeObjectURL(img.src); toast('Skin changed'); };
     img.src = URL.createObjectURL(file);
 }
 const uploadSkin = e => { loadSkinFile(e.target.files[0]); e.target.value = ''; };
@@ -973,7 +973,7 @@ function capture(k, withBg) {
     c.toBlob(b => {
         const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'player-pose.png';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        toast(`PNG tersimpan (${c.width}×${c.height})`);
+        toast(`PNG saved (${c.width}×${c.height})`);
     }, 'image/png');
 }
 
@@ -981,10 +981,10 @@ const BONES = {
     root: { label: 'Root', prefix: 'v.root', rotate: 'xz', move: 'xyz' },
     waist: { label: 'Body / Waist', prefix: 'v.body', rotate: 'xyz', move: 'xy', scale: true },
     head: { label: 'Head', prefix: 'v.head', rotate: 'xyz', move: 'xyz' },
-    rightArm: { label: 'Lengan kanan', prefix: 'v.rightarm', rotate: 'xyz', move: 'y' },
-    leftArm: { label: 'Lengan kiri', prefix: 'v.leftarm', rotate: 'xyz', move: 'y' },
-    rightLeg: { label: 'Kaki kanan', prefix: 'v.rightleg', rotate: 'x', move: '' },
-    leftLeg: { label: 'Kaki kiri', prefix: 'v.leftleg', rotate: 'x', move: '' }
+    rightArm: { label: 'Right arm', prefix: 'v.rightarm', rotate: 'xyz', move: 'y' },
+    leftArm: { label: 'Left arm', prefix: 'v.leftarm', rotate: 'xyz', move: 'y' },
+    rightLeg: { label: 'Right leg', prefix: 'v.rightleg', rotate: 'x', move: '' },
+    leftLeg: { label: 'Left leg', prefix: 'v.leftleg', rotate: 'x', move: '' }
 };
 const SCALE_KEYS = { xz: 'v.body_head.xzscale', y: 'v.body_head.yscale' };
 const RIDING = { rightLeg: { x: -81, y: -18 }, leftLeg: { x: -81, y: 18 } };
@@ -1061,13 +1061,13 @@ function keyChannel(bone, T, V) {
 
 function keyFromPose() {
     const keys = Object.keys(manualPose);
-    if (!keys.length) return toast('Ubah pose dulu: seret gizmo atau isi angka');
+    if (!keys.length) return toast('Change the pose first: drag the gizmo or enter a value');
     pushHist('key');
     const T = snapT(animTime); animTime = T;
     keys.forEach(k => keyChannel(k, T, manualPose[k]));
     manualPose = {};
     renderBones(); syncReadout(true);
-    toast(`Keyframe di ${T.toFixed(2)}s · ${keys.length} kanal`);
+    toast(`Keyframe at ${T.toFixed(2)}s · ${keys.length} channels`);
 }
 
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
@@ -1289,21 +1289,21 @@ stage.addEventListener('pointerdown', e => {
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => gizmoCanvas.addEventListener(t, endDrag));
 
 function buildInspector() {
-    const modes = [['rotate', 'Putar'], ['move', 'Geser'], ['scale', 'Skala']];
+    const modes = [['rotate', 'Rotate'], ['move', 'Move'], ['scale', 'Scale']];
     $('inspector').innerHTML = `<div class="insp-bone">
-        <div class="f"><label for="boneSelect">Pilih bone</label><select id="boneSelect" class="fld" style="height:36px;max-width:none">${Object.entries(BONES).map(([k, b]) => `<option value="${k}">${b.label}</option>`).join('')}</select></div>
+        <div class="f"><label for="boneSelect">Select bone</label><select id="boneSelect" class="fld" style="height:36px;max-width:none">${Object.entries(BONES).map(([k, b]) => `<option value="${k}">${b.label}</option>`).join('')}</select></div>
         <div class="seg3">${modes.map(([m, l]) => `<button class="mode-btn" data-mode="${m}">${ico(m)}${l}</button>`).join('')}</div>
         <div id="axisReadout" class="ro"></div>
         <div class="chips">
-            <label class="chip" title="Simpan keyframe otomatis setelah gizmo dilepas"><input type="checkbox" id="autoKey">Auto-key</label>
-            <label class="chip" title="Putaran per 15°"><input type="checkbox" id="snapRot">Snap 15°</label>
-            <label class="chip" title="Pose dimulai dari animasi di posisi playhead"><input type="checkbox" id="followTl" checked>Ikuti timeline</label>
+            <label class="chip" title="Save a keyframe automatically after the gizmo is released"><input type="checkbox" id="autoKey">Auto-key</label>
+            <label class="chip" title="Rotate in 15° steps"><input type="checkbox" id="snapRot">Snap 15°</label>
+            <label class="chip" title="Pose starts from the animation at the playhead position"><input type="checkbox" id="followTl" checked>Follow timeline</label>
         </div>
-        <div class="f"><label for="keyEase">Ease keyframe baru</label><select id="keyEase" class="fld" style="max-width:none;height:34px">${easeOptsHTML(S.keyEase)}</select></div>
+        <div class="f"><label for="keyEase">New keyframe ease</label><select id="keyEase" class="fld" style="max-width:none;height:34px">${easeOptsHTML(S.keyEase)}</select></div>
         <div class="acts">
-            <button class="btn pri full" id="keyBtn" style="min-height:40px">${ico('diamond')}Kunci pose di playhead <span class="badge">K</span></button>
+            <button class="btn pri full" id="keyBtn" style="min-height:40px">${ico('diamond')}Key pose at playhead <span class="badge">K</span></button>
             <button class="btn" id="resetBone">Reset bone</button>
-            <button class="btn" id="resetAll">Reset semua</button>
+            <button class="btn" id="resetAll">Reset all</button>
         </div></div>`;
     paintIcons($('inspector'));
     $('boneSelect').onchange = e => selectBone(e.target.value);
@@ -1325,8 +1325,8 @@ function renderAxisReadout() {
         : '<input type="number" disabled placeholder="—">') + '</div>';
     const xyz = (sfx, on) => [...'xyz'].map(a => field(a.toUpperCase(), `${b.prefix}.${a}${sfx}`, on.includes(a), a)).join('');
     const group = (title, html) => `<div class="ro-g"><span class="cap">${title}</span><div class="ro-r">${html}</div></div>`;
-    $('axisReadout').innerHTML = group('Rotasi · derajat', xyz('', b.rotate)) + group('Posisi', xyz('pos', b.move))
-        + group('Skala', field('XZ', b.scale && SCALE_KEYS.xz, b.scale) + field('Y', b.scale && SCALE_KEYS.y, b.scale));
+    $('axisReadout').innerHTML = group('Rotation · degrees', xyz('', b.rotate)) + group('Position', xyz('pos', b.move))
+        + group('Scale', field('XZ', b.scale && SCALE_KEYS.xz, b.scale) + field('Y', b.scale && SCALE_KEYS.y, b.scale));
     syncReadout(true);
 }
 
@@ -1391,7 +1391,7 @@ function setViewMode(mode) {
     $('mPrev').classList.toggle('on', mode === 'preview');
     $('mPose').classList.toggle('on', mode === 'axis');
     $('keyDock').style.display = mode === 'axis' ? '' : 'none';
-    showHint(mode === 'axis' ? 'Seret gizmo untuk menggerakkan · atur waktu di timeline lalu tekan K' : 'Seret untuk memutar kamera · gulir untuk zoom');
+    showHint(mode === 'axis' ? 'Drag the gizmo to move · set the time on the timeline, then press K' : 'Drag to orbit the camera · scroll to zoom');
     hoverAxis = null;
     endDrag();
     placeInspector(); updPlayBtn(); syncReadout(true);
@@ -1401,7 +1401,7 @@ function setFullscreen(on) {
     viewerEl.classList.toggle('full', on);
     document.body.classList.toggle('noscroll', on);
     $('fsBtn').innerHTML = ico(on ? 'exit' : 'full');
-    $('fsBtn').title = on ? 'Keluar layar penuh (Esc)' : 'Layar penuh (F)';
+    $('fsBtn').title = on ? 'Exit fullscreen (Esc)' : 'Fullscreen (F)';
     placeInspector();
     setTimeout(resizeViewport, 30);
 }
@@ -1409,7 +1409,7 @@ const toggleFullscreen = () => setFullscreen(!viewerEl.classList.contains('full'
 
 const clock = new THREE.Clock();
 function togglePlay() {
-    if (viewMode === 'axis') return toast('Pindah ke Pratinjau untuk memutar animasi');
+    if (viewMode === 'axis') return toast('Switch to Preview to play the animation');
     if (!isPlaying && !S.loop && animTime >= totalDur() - 1e-6) animTime = 0;
     isPlaying = !isPlaying; updPlayBtn();
 }
@@ -1445,14 +1445,14 @@ function renderBones() {
                 ${s ? '' : field('From', 62, `step="any" value="${sg.val1}" oninput="updateSeg(${b},${s},'val1',this.value)"`)}
                 ${field('To', 62, `step="any" value="${sg.val2}" oninput="updateSeg(${b},${s},'val2',this.value)"`)}
                 <div class="f ez"><label>Ease</label><select class="fld" onchange="updateSeg(${b},${s},'ease',this.value)">${easeOptsHTML(sg.ease)}</select></div>
-                <button class="ibtn" style="margin-left:auto" title="Hapus keyframe" aria-label="Hapus keyframe" onclick="removeSeg(${b},${s})">${ico('trash')}</button>
+                <button class="ibtn" style="margin-left:auto" title="Delete keyframe" aria-label="Delete keyframe" onclick="removeSeg(${b},${s})">${ico('trash')}</button>
             </div>`).join('');
         return `<div class="bone${b === selTrack ? ' sel' : ''}" data-b="${b}"><div class="bone-h">
             <select class="fld" onfocus="selectTrack(${b},true)" onchange="updateBone(${b},this.value)">${boneOptsHTML(bd.bone)}</select>
-            <button class="ibtn" title="Duplikat bone" aria-label="Duplikat bone" onclick="dupBone(${b})">${ico('dup')}</button>
-            <button class="ibtn" title="Hapus bone" aria-label="Hapus bone" onclick="removeBone(${b})">${ico('trash')}</button></div>${segs}
+            <button class="ibtn" title="Duplicate bone" aria-label="Duplicate bone" onclick="dupBone(${b})">${ico('dup')}</button>
+            <button class="ibtn" title="Delete bone" aria-label="Delete bone" onclick="removeBone(${b})">${ico('trash')}</button></div>${segs}
             <div class="row" style="margin-top:8px"><button class="btn sm" onclick="addSeg(${b})">${ico('plus')}Keyframe</button></div></div>`;
-    }).join('') : '<div class="note" style="text-align:center;padding:26px 0">Belum ada bone.<br>Pilih contoh animasi atau tekan + Bone.</div>';
+    }).join('') : '<div class="note" style="text-align:center;padding:26px 0">No bones yet.<br>Pick an example animation or press + Bone.</div>';
     if (selTrack >= data.length) selTrack = -1;
     changed();
 }
@@ -1470,11 +1470,11 @@ const kfTimes = () => [...new Set(data.flatMap(b => { const f = getEffectiveSegm
 
 function renderTimeline() {
     const area = $('tlArea'), L = viewLen();
-    if (!data.length) { area.innerHTML = '<div class="tl-empty">Belum ada keyframe</div>'; return; }
+    if (!data.length) { area.innerHTML = '<div class="tl-empty">No keyframes yet</div>'; return; }
     const step = L <= 2 ? .25 : L <= 4 ? .5 : L <= 10 ? 1 : L <= 24 ? 2 : 5;
     let ticks = '';
     for (let t = 0; t <= L + 1e-6; t += step) ticks += `<span class="tk" style="left:${t / L * 100}%">${+t.toFixed(2)}</span>`;
-    let h = `<div class="tl-lab ruler">detik</div><div class="tl-trk ruler" data-ruler="1">${ticks}<i class="ph"></i></div>`;
+    let h = `<div class="tl-lab ruler">sec</div><div class="tl-trk ruler" data-ruler="1">${ticks}<i class="ph"></i></div>`;
     data.forEach((b, i) => {
         const f = getEffectiveSegments(b.segments), pc = v => `${Math.min(v / L * 100, 100)}%`;
         h += `<div class="tl-lab${i === selTrack ? ' sel' : ''}" data-t="${i}" title="${b.bone}">${b.bone.slice(2)}</div><div class="tl-trk" data-t="${i}">`
@@ -1525,16 +1525,16 @@ $('tlArea').addEventListener('click', e => {
 });
 
 const SLIDERS = {
-    light: [['az', 'Arah cahaya', -180, 180, 1], ['el', 'Tinggi cahaya', 5, 90, 1], ['key', 'Cahaya utama', 0, 3, .05], ['fill', 'Cahaya isi', 0, 2, .05], ['amb', 'Ambient', 0, 2, .05], ['expo', 'Eksposur', .4, 2, .05]],
-    fx: [['gop', 'Bayangan', 0, 1, .05], ['bs', 'Bloom kuat', 0, 2, .05], ['br', 'Bloom radius', 0, 1, .05], ['bt', 'Bloom ambang', 0, 1, .01]]
+    light: [['az', 'Light direction', -180, 180, 1], ['el', 'Light elevation', 5, 90, 1], ['key', 'Key light', 0, 3, .05], ['fill', 'Fill light', 0, 2, .05], ['amb', 'Ambient', 0, 2, .05], ['expo', 'Exposure', .4, 2, .05]],
+    fx: [['gop', 'Shadow', 0, 1, .05], ['bs', 'Bloom strength', 0, 2, .05], ['br', 'Bloom radius', 0, 1, .05], ['bt', 'Bloom threshold', 0, 1, .01]]
 };
 const fillR = r => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
 function buildSceneUI() {
     const rng = ([k, t, a, b, s]) => `<label class="rng"><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${S[k]}"><output>${S[k]}</output></label>`;
     $('lightSliders').innerHTML = SLIDERS.light.map(rng).join('');
     $('fxSliders').innerHTML = SLIDERS.fx.map(rng).join('');
-    const names = { studio: 'Studio', forest: 'Hutan', dusk: 'Senja', sky: 'Langit', flat: 'Polos' };
-    $('swatches').innerHTML = Object.keys(names).map(k => `<button class="sw" data-bd="${k}" title="${names[k]}" aria-label="Latar ${names[k]}"><span>${names[k]}</span></button>`).join('');
+    const names = { studio: 'Studio', forest: 'Forest', dusk: 'Dusk', sky: 'Sky', flat: 'Flat' };
+    $('swatches').innerHTML = Object.keys(names).map(k => `<button class="sw" data-bd="${k}" title="${names[k]}" aria-label="Background ${names[k]}"><span>${names[k]}</span></button>`).join('');
     $('swatches').onclick = e => { const b = e.target.closest('.sw'); if (b) pickBackdrop(b.dataset.bd); };
     $('tab-scene').addEventListener('input', e => {
         const k = e.target.dataset && e.target.dataset.k; if (!k) return;
@@ -1543,7 +1543,7 @@ function buildSceneUI() {
     });
     $('optShadow').onchange = e => { S.shadow = +e.target.checked; applyLook(); saveSoon(); };
     $('optGrid').onchange = e => { S.grid = +e.target.checked; applyLook(); saveSoon(); };
-    $('optBloom').onchange = e => { S.bloom = +e.target.checked; if (S.bloom && !ensureComp()) { S.bloom = 0; e.target.checked = false; toast('Bloom tidak tersedia (skrip efek gagal dimuat)'); } applyLook(); saveSoon(); };
+    $('optBloom').onchange = e => { S.bloom = +e.target.checked; if (S.bloom && !ensureComp()) { S.bloom = 0; e.target.checked = false; toast('Bloom unavailable (effects script failed to load)'); } applyLook(); saveSoon(); };
     $('kc').oninput = e => { S.kc = e.target.value; applyLook(); saveSoon(); };
     $('fc').oninput = e => { S.fc = e.target.value; applyLook(); saveSoon(); };
     $('flatColor').oninput = e => { S.flat = e.target.value; applyLook(); saveSoon(); };
@@ -1613,7 +1613,7 @@ function init() {
     loadSaved();
     [['cSel', '@a'], ['cAnim', 'animation.humanoid.move'], ['cNext', 'n'], ['cBlend', '0']].forEach(([id, v]) => { if (!$(id).value) $(id).value = v; });
     buildInspector();
-    $('presetSel').innerHTML = '<option value="">Contoh animasi…</option>' + Object.entries(PRESETS).map(([id, p]) => `<option value="${id}">${p[0]}</option>`).join('');
+    $('presetSel').innerHTML = '<option value="">Example animations…</option>' + Object.entries(PRESETS).map(([id, p]) => `<option value="${id}">${p[0]}</option>`).join('');
     $('presetSel').onchange = e => { if (e.target.value) loadPreset(e.target.value); e.target.value = ''; };
     $('addBoneBtn').onclick = addBone;
     $('clearBtn').onclick = clearAll;
@@ -1641,7 +1641,7 @@ function init() {
     $('shotBtn').onclick = () => capture(+$('shotScale').value, $('shotBg').checked);
     $('shotBtn2').onclick = $('shotBtn').onclick;
     $('skinUp').onclick = () => $('fileUpload').click();
-    $('fileUpload').onchange = uploadSkin; $('skinReset').onclick = () => { resetSkin(); toast('Skin bawaan dimuat'); };
+    $('fileUpload').onchange = uploadSkin; $('skinReset').onclick = () => { resetSkin(); toast('Default skin loaded'); };
     ['dragenter', 'dragover'].forEach(n => stage.addEventListener(n, e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); stage.classList.add('drop'); } }));
     ['dragleave', 'drop'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); stage.classList.remove('drop'); if (n === 'drop') loadSkinFile(e.dataTransfer.files[0]); }));
     $('tToStart').onclick = () => { animTime = 0; };
@@ -1658,7 +1658,7 @@ function init() {
     resizeViewport();
     applyLook();
     resetSkin();
-    showHint('Seret untuk memutar kamera · gulir untuk zoom');
+    showHint('Drag to orbit the camera · scroll to zoom');
     animate();
 }
 init();
