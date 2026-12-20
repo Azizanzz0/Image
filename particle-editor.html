@@ -74,6 +74,11 @@ svg.i{width:1em;height:1em;fill:currentColor;display:block;flex:none;pointer-eve
 .bub.tp .arw::after{border-bottom-width:0;border-top-color:#bbb;bottom:-1px;left:-12px}
 #menu .bi{padding:14px 12px 12px;display:flex;flex-direction:column;gap:16px}
 #nm .bi,#fm .bi{padding:12px;display:flex;flex-direction:column;gap:14px}
+#nm .bi{max-height:min(72vh,430px);overflow-y:auto;min-width:168px}
+#nm .sep{height:1px;background:#e4e4e4;flex:none}
+#nm .hd{font:11.5px arial,sans-serif;opacity:.4;margin:-4px 0 -4px;flex:none}
+#nm .tl{display:flex;flex-direction:column;gap:6px}
+#nm button .ct{margin-left:auto;padding-left:18px}
 .bub button{display:flex;align-items:center;border:0;background:none;padding:0;font:12.8px arial,sans-serif;color:#000;opacity:.5;cursor:pointer;white-space:nowrap;text-align:left;min-height:27px}
 @media (hover:hover){.bub button:hover{opacity:.8}}
 .bub button:active{opacity:1}
@@ -289,7 +294,7 @@ body.kbon #toast{bottom:calc(var(--kbh,230px) + 20px)}
 <script>
 window.Exec = (function () {
   'use strict';
-  var D2R = Math.PI / 180, R2D = 180 / Math.PI, F = Math.fround, DEG32 = F(F(Math.PI) / 180), DIMS = { overworld: 1, nether: 1 };
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI, F = Math.fround, DEG32 = F(F(Math.PI) / 180), DIMS = { overworld: 1, nether: 8, the_end: 1 };
   var EYE = { player: 1.62, armor_stand: 1.7, boat: 0.5 };
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
   function splitTokens(s) {
@@ -359,8 +364,9 @@ window.Exec = (function () {
         var key = kv[1], val = kv[2], neg = false;
         if (val[0] === '!') { neg = true; val = val.slice(1); }
         if (val.length > 1 && val[0] === '"' && val[val.length - 1] === '"') val = val.slice(1, -1);
-        if (['name', 'type', 'tag', 'r', 'rm', 'c'].indexOf(key) < 0) fail(what + ': selector argument "' + key + '" is not supported (available: name, type, tag, r, rm, c)');
-        if (['r', 'rm', 'c'].indexOf(key) >= 0 && (neg || isNaN(parseFloat(val)))) fail(what + ': "' + key + '" must be a number');
+        if (['name', 'type', 'tag', 'r', 'rm', 'c', 'x', 'y', 'z', 'rx', 'rxm', 'ry', 'rym'].indexOf(key) < 0) fail(what + ': selector argument "' + key + '" is not supported (available: name, type, tag, r, rm, c, x, y, z, rx, rxm, ry, rym)');
+        if (['x', 'y', 'z'].indexOf(key) >= 0) { if (neg || !/^(~(?:[-+]?(?:\d+\.?\d*|\.\d+))?|[-+]?(?:\d+\.?\d*|\.\d+))$/.test(val)) fail(what + ': "' + key + '" must be a number or ~offset'); }
+        else if (['r', 'rm', 'c', 'rx', 'rxm', 'ry', 'rym'].indexOf(key) >= 0 && (neg || isNaN(parseFloat(val)))) fail(what + ': "' + key + '" must be a number');
         sel.args.push({ key: key, val: val, neg: neg });
       });
     }
@@ -396,7 +402,7 @@ window.Exec = (function () {
         if (tokens[i + 1] !== 'eyes' && tokens[i + 1] !== 'feet') fail('anchored: expected eyes or feet');
         nodes.push({ k: 'anchored', a: tokens[i + 1] }); i += 2;
       } else if (t === 'in') {
-        if (!DIMS[tokens[i + 1]]) fail('in: expected overworld or nether');
+        if (!Object.prototype.hasOwnProperty.call(DIMS, tokens[i + 1])) fail('in: expected overworld, nether or the_end');
         nodes.push({ k: 'in', dim: tokens[i + 1] }); i += 2;
       } else if (t === 'if' || t === 'unless') {
         if (tokens[i + 1] !== 'entity') fail(t + ': only "' + t + ' entity <selector>" is supported');
@@ -507,7 +513,11 @@ window.Exec = (function () {
       case 'a': case 'p': case 'r': list = sel.args.some(function (a) { return a.key === 'type'; }) ? ents.slice() : ents.filter(function (e) { return e.kind === 'player'; }); break;
       default: list = ents.slice();
     }
-    var cnt = null;
+    var cnt = null, org = ctx.pos, rot = {};
+    sel.args.forEach(function (a) {
+      var ai = 'xyz'.indexOf(a.key);
+      if (ai >= 0) { if (org === ctx.pos) org = ctx.pos.slice(); org[ai] = a.val[0] === '~' ? F(ctx.pos[ai] + F(a.val.length > 1 ? parseFloat(a.val.slice(1)) : 0)) : F(parseFloat(a.val)); }
+    });
     sel.args.forEach(function (a) {
       if (a.key === 'name') list = list.filter(function (e) { return (e.name === a.val) !== a.neg; });
       else if (a.key === 'type') {
@@ -518,14 +528,20 @@ window.Exec = (function () {
           var tags = e.tags || [], has = a.val === '' ? tags.length > 0 : tags.indexOf(a.val) >= 0;
           return a.val === '' ? (a.neg ? has : !has) : (has !== a.neg);
         });
-      } else if (a.key === 'r') list = list.filter(function (e) { return dist(entPos(e), ctx.pos) <= F(parseFloat(a.val)); });
-      else if (a.key === 'rm') list = list.filter(function (e) { return dist(entPos(e), ctx.pos) >= F(parseFloat(a.val)); });
+      } else if (a.key === 'r') list = list.filter(function (e) { return dist(entPos(e), org) <= F(parseFloat(a.val)); });
+      else if (a.key === 'rm') list = list.filter(function (e) { return dist(entPos(e), org) >= F(parseFloat(a.val)); });
       else if (a.key === 'c') cnt = parseInt(a.val, 10);
+      else if (a.key.charAt(0) === 'r' && a.key.length > 1 && 'xy'.indexOf(a.key.charAt(1)) >= 0) rot[a.key] = parseFloat(a.val);
+    });
+    if ('rx' in rot || 'rxm' in rot) list = list.filter(function (e) { return (!('rxm' in rot) || e.pitch >= rot.rxm) && (!('rx' in rot) || e.pitch <= rot.rx); });
+    if ('ry' in rot || 'rym' in rot) list = list.filter(function (e) {
+      var yw = wrapF(e.yaw), lo = 'rym' in rot ? rot.rym : null, hi = 'ry' in rot ? rot.ry : null;
+      return lo === null ? yw <= hi : hi === null ? yw >= lo : lo <= hi ? yw >= lo && yw <= hi : yw >= lo || yw <= hi;
     });
     if (sel.base === 'r') cnt = null;
     else if (sel.base === 'p' || sel.base === 'n') cnt = cnt == null ? 1 : cnt;
     if (cnt != null || sel.base === 'p' || sel.base === 'n') {
-      list.sort(function (a, b) { return dist(entPos(a), ctx.pos) - dist(entPos(b), ctx.pos); });
+      list.sort(function (a, b) { return dist(entPos(a), org) - dist(entPos(b), org); });
       if (cnt != null) list = cnt < 0 ? list.slice(Math.max(0, list.length + cnt)) : list.slice(0, cnt);
     }
     return list;
@@ -553,7 +569,10 @@ window.Exec = (function () {
         var np = ctx.pos.slice();
         'xyz'.split('').forEach(function (ax, i) { if (n.axes.indexOf(ax) >= 0) np[i] = Math.floor(np[i]); });
         out.push(copy({ pos: np })); break;
-      case 'in': out.push(copy({ dim: n.dim })); break;
+      case 'in':
+        var kd = F((DIMS[ctx.dim] || 1) / DIMS[n.dim]), dp = ctx.pos.slice();
+        if (kd !== 1) { dp[0] = F(dp[0] * kd); dp[2] = F(dp[2] * kd); }
+        out.push(copy({ pos: dp, dim: n.dim })); break;
       case 'anchored':
         var ap = ctx.pos.slice(), ae = scene.entities.filter(function (e) { return e.id === ctx.ex; })[0];
         if (n.a === 'eyes' && ae) ap[1] = F(ap[1] + F(EYE[ae.kind] || 0));
@@ -901,7 +920,7 @@ window.Exec = (function () {
     }
     return { segs: segs };
   }
-  return { nestInfo: nestInfo, nestAll: nestAll, nestSolve: nestSolve, nestChips: nestChips, normalizeCoords: normalizeCoords, parseRun: parseRun, particleName: particleName, checkSel: checkSel, normalizeChip: normalizeChip, splitCommand: splitCommand, run: run, effPos: effPos, vecs: vecs };
+  return { nestInfo: nestInfo, nestAll: nestAll, nestSolve: nestSolve, nestChips: nestChips, normalizeCoords: normalizeCoords, parseRun: parseRun, particleName: particleName, checkSel: checkSel, locText: locText, normalizeChip: normalizeChip, splitCommand: splitCommand, run: run, effPos: effPos, vecs: vecs };
 })();
 window.Models = (function () {
   'use strict';
@@ -1185,7 +1204,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   var state = { items: [], next: 1, sel: null };
   var scene = { entities: [] }, results = [], maxT = 0, nests = {}, nestFocus = null;
   var anim = { t: 0, playing: false, speed: 1, stepMs: 950, loop: false, holdUntil: 0 };
-  var view = { trails: true, labels: true, pan: false, dim: 'all' }, usesNether = false;
+  var view = { trails: true, labels: true, pan: false, dim: 'all' }, usesDims = false, DIM_LIST = ['overworld', 'nether', 'the_end'], DIM_NAME = { all: 'All dimensions', overworld: 'Overworld', nether: 'Nether', the_end: 'The end' };
   function isEntity(it) { return KINDS[it.type].group === 'entity'; }
   function isCmd(it) { return it.type === 'repeating_command_block'; }
   function num(s) { var v = parseFloat(s); return isNaN(v) ? 0 : v; }
@@ -1209,7 +1228,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   }
   function fromData(d) {
     if (!(d && Array.isArray(d.items) && d.items.every(function (i) { return KINDS[i.type] && Array.isArray(i.pos) && i.pos.length === 3; }))) return false;
-        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.type === 'armor_stand' ? i.name || '' : '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [], pc: typeof i.pc === 'string' && i.pc.trim() ? i.pc : '~~~', pn: typeof i.pn === 'string' && i.pn.trim() ? i.pn : 'minecraft:endrod', dim: i.dim === 'nether' ? 'nether' : 'overworld', nest: !!i.nest, nsel: typeof i.nsel === 'string' && i.nsel.trim() && i.nsel !== '@e[type=armor_stand]' ? i.nsel : '', nc: Array.isArray(i.nc) && i.nc.every(function (v) { return Array.isArray(v) && v.length === 3 && v.every(isFinite); }) ? i.nc : [], ngc: Array.isArray(i.ngc) ? i.ngc.map(Boolean) : [], fr: Array.isArray(i.fr) ? i.fr.map(function (r) { return r && isFinite(r.min) && isFinite(r.max) && r.max > r.min && r.step > 0 ? { min: +r.min, max: +r.max, step: +r.step, ax: r.ax === 0 || r.ax === 1 ? r.ax : 2 } : null; }) : [] }); });
+        state.items = d.items.map(function (i) { return mk(i.type, { id: i.id, pos: i.pos.map(String), pitch: String(i.pitch == null ? 0 : i.pitch), yaw: String(i.yaw == null ? 0 : i.yaw), name: i.type === 'armor_stand' ? i.name || '' : '', tag: i.tag || '', chips: Array.isArray(i.chips) ? i.chips.map(String) : [], pc: typeof i.pc === 'string' && i.pc.trim() ? i.pc : '~~~', pn: typeof i.pn === 'string' && i.pn.trim() ? i.pn : 'minecraft:endrod', dim: DIM_LIST.indexOf(i.dim) >= 0 ? i.dim : 'overworld', nest: !!i.nest, nsel: typeof i.nsel === 'string' && i.nsel.trim() && i.nsel !== '@e[type=armor_stand]' ? i.nsel : '', nc: Array.isArray(i.nc) && i.nc.every(function (v) { return Array.isArray(v) && v.length === 3 && v.every(isFinite); }) ? i.nc : [], ngc: Array.isArray(i.ngc) ? i.ngc.map(Boolean) : [], fr: Array.isArray(i.fr) ? i.fr.map(function (r) { return r && isFinite(r.min) && isFinite(r.max) && r.max > r.min && r.step > 0 ? { min: +r.min, max: +r.max, step: +r.step, ax: r.ax === 0 || r.ax === 1 ? r.ax : 2 } : null; }) : [] }); });
     state.next = Math.max(d.next || 1, 1 + Math.max(0, Math.max.apply(null, state.items.map(function (i) { return i.id; }))));
     return state.items.length > 0;
   }
@@ -1231,7 +1250,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   function nz(s) { s = String(s).trim(); return s === '' || !validNum(s) ? '0' : s; }
   function blockXYZ(it) { return it.pos.map(function (s) { return String(Math.floor(num(s))); }); }
   function cmdLines(it) {
-    var p = it.pos.map(nz).join(' '), nm = it.type === 'armor_stand' ? it.name.trim() : '', out = [], pre = it.dim === 'nether' ? '/execute in nether run ' : '/';
+    var p = it.pos.map(nz).join(' '), nm = it.type === 'armor_stand' ? it.name.trim() : '', out = [], pre = it.dim === 'overworld' ? '/' : '/execute in ' + it.dim + ' run ';
     if (it.type === 'armor_stand') out.push(pre + 'summon armor_stand ' + p + ' ' + nz(it.yaw) + (nm ? ' 0 x ' + q(nm) : ' ~'));
     else if (it.type === 'boat') out.push(pre + 'summon boat ' + p + ' ' + nz(it.yaw) + ' ' + nz(it.pitch));
     else if (it.type === 'player') out.push(pre + 'tp @p ' + p + ' ' + nz(it.yaw) + ' ' + nz(it.pitch));
@@ -1267,8 +1286,8 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       if (it.nest) try { var ni = nests[it.id] = nestView(it, E.nestAll(it.chips, scene, st, nestDef(it), it.pc, it.nc)); if (ni.nc) it.nc = ni.nc; } catch (e) { nests[it.id] = { err: String(e && e.message || e) }; }
     });
     maxT = 0; results.forEach(function (r) { maxT = Math.max(maxT, r.res.trace.length - 1); });
-    usesNether = state.items.some(function (i) { return i.dim === 'nether'; }) || results.some(function (r) { return r.res.trace.some(function (s) { return s.items.some(function (x) { return x.to && x.to.dim === 'nether'; }); }); });
-    if (!usesNether) view.dim = 'all';
+    usesDims = state.items.some(function (i) { return i.dim !== 'overworld'; }) || results.some(function (r) { return r.res.trace.some(function (s) { return s.items.some(function (x) { return x.to && x.to.dim !== 'overworld'; }); }); });
+    if (!usesDims) view.dim = 'all';
     syncDim();
     if (!keepT) { anim.t = maxT; anim.playing = false; } else anim.t = Math.min(anim.t, maxT);
   }
@@ -1391,7 +1410,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       for (i = 0; i < items.length; i++) {
         it = items[i];
         if (!visDim((it.to || it.from).dim)) continue;
-        if (it.to) { if (view.trails && !it.particle && (!heavy || k >= s - 1)) L.tseg(it.from.pos, it.to.pos, stepColor(k, 0.7)); }
+        if (it.to) { if (view.trails && !it.particle && it.from.dim === it.to.dim && (!heavy || k >= s - 1)) L.tseg(it.from.pos, it.to.pos, stepColor(k, 0.7)); }
         else dead(it.from.pos, 0.9);
       }
     }
@@ -1400,10 +1419,10 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     for (i = 0; i < items.length; i++) {
       it = items[i];
       if (!visDim((it.to || it.from).dim)) continue;
-      if (it.particle) { Pb.pt(it.to.pos, it.to.dim === 'nether' ? [0.96, 0.5, 0.08, 1] : [0.93, 0.1, 0.09, 1], 0.085 * Math.max(0.02, e)); continue; }
+      if (it.particle) { Pb.pt(it.to.pos, dimCol(it.to.dim), 0.085 * Math.max(0.02, e)); continue; }
       if (!it.to) { if (e > 0.5) dead(it.from.pos, 0.9); continue; }
-      var p = lerp3(it.from.pos, it.to.pos, e), col = stepColor(k, 1);
-      if (view.trails) L.tseg(it.from.pos, p, stepColor(k, 0.95));
+      var same = it.from.dim === it.to.dim, p = same ? lerp3(it.from.pos, it.to.pos, e) : e < 0.5 ? it.from.pos : it.to.pos, col = stepColor(k, 1);
+      if (view.trails && same) L.tseg(it.from.pos, p, stepColor(k, 0.95));
       D.pt(p, col, -9 * R.dpr);
       if (nd) { var v = E.vecs(it.to.yaw, it.to.pitch).f; L.seg(p, [p[0] + v[0] * 0.45, p[1] + v[1] * 0.45, p[2] + v[2] * 0.45], [0.2, 0.45, 1, 0.8]); }
     }
@@ -1430,6 +1449,8 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   var lineBuf = new Buf(7), line2Buf = new Buf(7), ptBuf = new Buf(8), dotBuf = new Buf(8);
   var ovc = $('#ov'), octx = ovc.getContext('2d');
   function visDim(d) { return view.dim === 'all' || d === view.dim; }
+  function dimCol(d) { return d === 'nether' ? [0.96, 0.5, 0.08, 1] : d === 'the_end' ? [0.6, 0.3, 0.9, 1] : [0.93, 0.1, 0.09, 1]; }
+  function dimTint(d, t) { return view.dim !== 'all' ? t : d === 'nether' ? [t[0] * 1.25, t[1] * 0.8, t[2] * 0.7] : d === 'the_end' ? [t[0] * 0.85, t[1] * 0.8, t[2] * 1.25] : t; }
   function entTop(it) { return it.type === 'boat' ? 1.0 : it.type === 'player' ? 2.25 : 2.15; }
   function draw() {
     if (!R) return;
@@ -1439,7 +1460,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     state.items.forEach(function (it) {
       if (!visDim(it.dim)) return;
       var tint = state.sel === it.id ? [1.12, 1.12, 1.3] : [1, 1, 1];
-      if (it.dim === 'nether' && view.dim === 'all') tint = [tint[0] * 1.25, tint[1] * 0.8, tint[2] * 0.7];
+      tint = dimTint(it.dim, tint);
       if (isEntity(it)) {
         var p = E.effPos(it.pos), yaw = num(it.yaw), pitch = Math.max(-90, Math.min(90, num(it.pitch)));
         if (it.type === 'armor_stand') R.drawMesh(mesh.armor, M.model(p[0], p[1], p[2], yaw, 0), tex.armor_stand, 0.5, tint);
@@ -1548,7 +1569,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
   }
   function syncDim() {
     var b = $('#dimb'); if (!b) return;
-    b.hidden = !usesNether; b.textContent = view.dim === 'all' ? 'All dimensions' : view.dim === 'nether' ? 'Nether' : 'Overworld'; b.classList.toggle('on', view.dim !== 'all');
+    b.hidden = !usesDims; b.textContent = DIM_NAME[view.dim]; b.classList.toggle('on', view.dim !== 'all');
   }
   function syncBar() {
     $('#play').classList.toggle('playing', anim.playing);
@@ -1637,7 +1658,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     var dg = el('button', 'tg'); dg.type = 'button'; dg.title = 'Dimension of this item (tap to switch)';
     function paintDim() { dg.textContent = it.dim; }
     dg.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    dg.addEventListener('click', function () { it.dim = it.dim === 'nether' ? 'overworld' : 'nether'; paintDim(); changed(it); });
+    dg.addEventListener('click', function () { it.dim = DIM_LIST[(DIM_LIST.indexOf(it.dim) + 1) % DIM_LIST.length]; paintDim(); changed(it); });
     paintDim(); ml.appendChild(dg); ml.appendChild(pp(')'));
     ml.addEventListener('scroll', function () { fade(ml); }); ml.addEventListener('input', function () { setTimeout(function () { fade(ml); }, 0); });
     if (window.ResizeObserver) new ResizeObserver(function () { fade(ml); }).observe(ml);
@@ -1661,8 +1682,8 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
           var sp = E.splitCommand(t.trim().replace(/^\//, '').replace(/\s*[\r\n]+\s*/g, ' ')), out = [];
           sp.chips.forEach(function (c) { out = out.concat(E.normalizeChip(c)); });
           var pr = sp.run ? E.parseRun(sp.run) : null;
-          it.chips = out; if (pr) { it.pc = pr.pos; it.pn = pr.name; } row._taErr = '';
           if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          it.chips = out; if (pr) { it.pc = pr.pos; it.pn = pr.name; } row._taErr = '';
           changed(it, true);
         } catch (err) { row._taErr = err.userMessage || 'Invalid command'; refreshRowText(it, 'ta'); }
       });
@@ -2190,7 +2211,62 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       var b = el('button'); b.type = 'button'; b.appendChild(el('span', null, p[0]));
       b.addEventListener('click', function (e) { e.stopPropagation(); closeMenus(); nesPick(it, row, p[1]); }); bi.appendChild(b);
     });
+    bi.appendChild(el('div', 'sep')); bi.appendChild(el('div', 'hd', 'Templates'));
+    var tl = el('div', 'tl'); bi.appendChild(tl);
+    TEMPLATES.forEach(function (t) {
+      var b = el('button'); b.type = 'button'; b.title = t.tip; b.appendChild(el('span', null, t.name)); b.appendChild(el('span', 'ct', '\u00d7' + t.n));
+      b.addEventListener('click', function (e) { e.stopPropagation(); closeMenus(); nestTemplate(it, row, t); }); tl.appendChild(b);
+    });
     placeBub(m, btn);
+  }
+  var TSETS = {
+    m2: ['armor_stand', [[0, 0], [180, 0]]],
+    q4: ['armor_stand', [[0, 0], [90, 0], [180, 0], [-90, 0]]],
+    x6: ['armor_stand', [[0, 0], [60, 0], [120, 0], [180, 0], [-120, 0], [-60, 0]]],
+    x8: ['armor_stand', [[0, 0], [45, 0], [90, 0], [135, 0], [180, 0], [-135, 0], [-90, 0], [-45, 0]]],
+    ud: ['boat', [[0, 90], [0, -90]]],
+    o6: ['boat', [[0, 0], [90, 0], [180, 0], [-90, 0], [0, 90], [0, -90]]]
+  };
+  var TEMPLATES = [
+    { name: 'Mirror pair', n: 2, tip: 'Two particles, one on each side', g: [['m2', [1, 0, 0]]] },
+    { name: 'Four sides', n: 4, tip: 'Four particles: front, back, left and right', g: [['q4', [0, 0, 1]]] },
+    { name: 'Square corners', n: 4, tip: 'Four particles at the corners of a square', g: [['q4', [1, 0, 1]]] },
+    { name: 'Up and down', n: 2, tip: 'Two particles, one above and one below', g: [['ud', [0, 0, 1]]] },
+    { name: 'Cube corners', n: 8, tip: 'Eight particles at the corners of a cube (two groups)', g: [['q4', [1, 0, 1]], ['ud', [0, 0, 1]]] },
+    { name: 'Hexagon', n: 6, tip: 'Six particles in a hexagon', g: [['x6', [0, 0, 1]]] },
+    { name: 'Ring of 8', n: 8, tip: 'Eight particles in a ring', g: [['x8', [0, 0, 1]]] },
+    { name: 'Octahedron', n: 6, tip: 'Six particles: left, right, up, down, front, back', g: [['o6', [0, 0, 1]]] }
+  ];
+  function ensureSet(tag, dim) {
+    var def = TSETS[tag], idx = Object.keys(TSETS).indexOf(tag), made = 0;
+    def[1].forEach(function (ps, i) {
+      var have = state.items.some(function (o) { return o.type === def[0] && o.dim === dim && o.tag.trim() === tag && num(o.yaw) === ps[0] && (def[0] !== 'boat' || num(o.pitch) === ps[1]); });
+      if (have) return;
+      state.items.push(mk(def[0], { pos: [String(-2 - i), '0', String(2 * idx)], yaw: String(ps[0]), pitch: String(ps[1]), tag: tag, dim: dim })); made++;
+    });
+    return made;
+  }
+  function nestAddGroups(it, row, list) {
+    var ni = nests[it.id]; if (!ni || !ni.segs) return;
+    var si = ni.segs.length - 1, sg = ni.segs[si], add = list.map(function (g) { return { c: [0, 0, 0], h: g.h.slice(), sel: g.sel, tw: null, h2: [0, 0, 0] }; }), gs;
+    row._nnote = false;
+    if (sg.facing.length) {
+      var gr = nestGr(sg), tail = [], nc = it.nc || [];
+      list.forEach(function (g) { tail.push('rotated as ' + g.sel, 'positioned ' + E.locText(g.h)); });
+      it.chips = E.nestChips(Object.assign({}, sg, { rest: tail }), gr, sg.facing).concat(tail);
+      it.nc = nc.slice(0, realBefore(ni, si)).concat(gr.map(function (g) { return g.c; }), list.map(function () { return [0, 0, 0]; }));
+      buildChips(it, row); changed(it, false, 'nest:' + it.id); return;
+    }
+    gs = nestGs(sg, -1, {});
+    if (!sg.real) { add[0].c = gs[0].c.slice(); gs = []; }
+    nestApply(it, row, ni, si, gs.concat(add));
+  }
+  function nestTemplate(it, row, t) {
+    var made = 0;
+    t.g.forEach(function (g) { made += ensureSet(g[0], it.dim); });
+    it.nest = true; recompute(false); renderList(); row = rowOf(it) || row;
+    nestAddGroups(it, row, t.g.map(function (g) { return { sel: '@e[tag=' + g[0] + ']', h: g[1] }; }));
+    toast(t.name + ': ' + t.n + ' particles' + (made ? ', added ' + made + ' helper ' + (made === 1 ? 'entity' : 'entities') : ''));
   }
   function nesPick(it, row, k) {
     var was = !!it.nest;
@@ -2406,7 +2482,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
     $('#fit').addEventListener('click', function (e) { e.stopPropagation(); var m = $('#fm'), open = !m.classList.contains('open'); closeMenus(); if (open) placeBub(m, e.currentTarget); });
     $('#undo').addEventListener('click', undo); $('#redo').addEventListener('click', redo);
     $('#pan').addEventListener('click', function (e) { view.pan = !view.pan; e.currentTarget.classList.toggle('on', view.pan); });
-    $('#dimb').addEventListener('click', function () { view.dim = view.dim === 'all' ? 'overworld' : view.dim === 'overworld' ? 'nether' : 'all'; syncDim(); requestRender(); });
+    $('#dimb').addEventListener('click', function () { var o = ['all'].concat(DIM_LIST); view.dim = o[(o.indexOf(view.dim) + 1) % o.length]; syncDim(); requestRender(); });
     $('#trails').addEventListener('click', function (e) { view.trails = !view.trails; e.currentTarget.classList.toggle('on', view.trails); requestRender(); });
     $('#labels').addEventListener('click', function (e) { view.labels = !view.labels; e.currentTarget.classList.toggle('on', view.labels); requestRender(); });
     window.addEventListener('resize', requestRender);
