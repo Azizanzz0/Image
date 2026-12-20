@@ -74,11 +74,6 @@ svg.i{width:1em;height:1em;fill:currentColor;display:block;flex:none;pointer-eve
 .bub.tp .arw::after{border-bottom-width:0;border-top-color:#bbb;bottom:-1px;left:-12px}
 #menu .bi{padding:14px 12px 12px;display:flex;flex-direction:column;gap:16px}
 #nm .bi,#fm .bi{padding:12px;display:flex;flex-direction:column;gap:14px}
-#nm .bi{max-height:min(72vh,430px);overflow-y:auto;min-width:168px}
-#nm .sep{height:1px;background:#e4e4e4;flex:none}
-#nm .hd{font:11.5px arial,sans-serif;opacity:.4;margin:-4px 0 -4px;flex:none}
-#nm .tl{display:flex;flex-direction:column;gap:6px}
-#nm button .ct{margin-left:auto;padding-left:18px}
 .bub button{display:flex;align-items:center;border:0;background:none;padding:0;font:12.8px arial,sans-serif;color:#000;opacity:.5;cursor:pointer;white-space:nowrap;text-align:left;min-height:27px}
 @media (hover:hover){.bub button:hover{opacity:.8}}
 .bub button:active{opacity:1}
@@ -920,7 +915,7 @@ window.Exec = (function () {
     }
     return { segs: segs };
   }
-  return { nestInfo: nestInfo, nestAll: nestAll, nestSolve: nestSolve, nestChips: nestChips, normalizeCoords: normalizeCoords, parseRun: parseRun, particleName: particleName, checkSel: checkSel, locText: locText, normalizeChip: normalizeChip, splitCommand: splitCommand, run: run, effPos: effPos, vecs: vecs };
+  return { nestInfo: nestInfo, nestAll: nestAll, nestSolve: nestSolve, nestChips: nestChips, normalizeCoords: normalizeCoords, parseRun: parseRun, particleName: particleName, checkSel: checkSel, normalizeChip: normalizeChip, splitCommand: splitCommand, run: run, effPos: effPos, vecs: vecs };
 })();
 window.Models = (function () {
   'use strict';
@@ -2211,62 +2206,7 @@ window.BOAT_GLTF={"asset":{"version":"2.0","generator":"Blockbench 4.10.4 glTF e
       var b = el('button'); b.type = 'button'; b.appendChild(el('span', null, p[0]));
       b.addEventListener('click', function (e) { e.stopPropagation(); closeMenus(); nesPick(it, row, p[1]); }); bi.appendChild(b);
     });
-    bi.appendChild(el('div', 'sep')); bi.appendChild(el('div', 'hd', 'Templates'));
-    var tl = el('div', 'tl'); bi.appendChild(tl);
-    TEMPLATES.forEach(function (t) {
-      var b = el('button'); b.type = 'button'; b.title = t.tip; b.appendChild(el('span', null, t.name)); b.appendChild(el('span', 'ct', '\u00d7' + t.n));
-      b.addEventListener('click', function (e) { e.stopPropagation(); closeMenus(); nestTemplate(it, row, t); }); tl.appendChild(b);
-    });
     placeBub(m, btn);
-  }
-  var TSETS = {
-    m2: ['armor_stand', [[0, 0], [180, 0]]],
-    q4: ['armor_stand', [[0, 0], [90, 0], [180, 0], [-90, 0]]],
-    x6: ['armor_stand', [[0, 0], [60, 0], [120, 0], [180, 0], [-120, 0], [-60, 0]]],
-    x8: ['armor_stand', [[0, 0], [45, 0], [90, 0], [135, 0], [180, 0], [-135, 0], [-90, 0], [-45, 0]]],
-    ud: ['boat', [[0, 90], [0, -90]]],
-    o6: ['boat', [[0, 0], [90, 0], [180, 0], [-90, 0], [0, 90], [0, -90]]]
-  };
-  var TEMPLATES = [
-    { name: 'Mirror pair', n: 2, tip: 'Two particles, one on each side', g: [['m2', [1, 0, 0]]] },
-    { name: 'Four sides', n: 4, tip: 'Four particles: front, back, left and right', g: [['q4', [0, 0, 1]]] },
-    { name: 'Square corners', n: 4, tip: 'Four particles at the corners of a square', g: [['q4', [1, 0, 1]]] },
-    { name: 'Up and down', n: 2, tip: 'Two particles, one above and one below', g: [['ud', [0, 0, 1]]] },
-    { name: 'Cube corners', n: 8, tip: 'Eight particles at the corners of a cube (two groups)', g: [['q4', [1, 0, 1]], ['ud', [0, 0, 1]]] },
-    { name: 'Hexagon', n: 6, tip: 'Six particles in a hexagon', g: [['x6', [0, 0, 1]]] },
-    { name: 'Ring of 8', n: 8, tip: 'Eight particles in a ring', g: [['x8', [0, 0, 1]]] },
-    { name: 'Octahedron', n: 6, tip: 'Six particles: left, right, up, down, front, back', g: [['o6', [0, 0, 1]]] }
-  ];
-  function ensureSet(tag, dim) {
-    var def = TSETS[tag], idx = Object.keys(TSETS).indexOf(tag), made = 0;
-    def[1].forEach(function (ps, i) {
-      var have = state.items.some(function (o) { return o.type === def[0] && o.dim === dim && o.tag.trim() === tag && num(o.yaw) === ps[0] && (def[0] !== 'boat' || num(o.pitch) === ps[1]); });
-      if (have) return;
-      state.items.push(mk(def[0], { pos: [String(-2 - i), '0', String(2 * idx)], yaw: String(ps[0]), pitch: String(ps[1]), tag: tag, dim: dim })); made++;
-    });
-    return made;
-  }
-  function nestAddGroups(it, row, list) {
-    var ni = nests[it.id]; if (!ni || !ni.segs) return;
-    var si = ni.segs.length - 1, sg = ni.segs[si], add = list.map(function (g) { return { c: [0, 0, 0], h: g.h.slice(), sel: g.sel, tw: null, h2: [0, 0, 0] }; }), gs;
-    row._nnote = false;
-    if (sg.facing.length) {
-      var gr = nestGr(sg), tail = [], nc = it.nc || [];
-      list.forEach(function (g) { tail.push('rotated as ' + g.sel, 'positioned ' + E.locText(g.h)); });
-      it.chips = E.nestChips(Object.assign({}, sg, { rest: tail }), gr, sg.facing).concat(tail);
-      it.nc = nc.slice(0, realBefore(ni, si)).concat(gr.map(function (g) { return g.c; }), list.map(function () { return [0, 0, 0]; }));
-      buildChips(it, row); changed(it, false, 'nest:' + it.id); return;
-    }
-    gs = nestGs(sg, -1, {});
-    if (!sg.real) { add[0].c = gs[0].c.slice(); gs = []; }
-    nestApply(it, row, ni, si, gs.concat(add));
-  }
-  function nestTemplate(it, row, t) {
-    var made = 0;
-    t.g.forEach(function (g) { made += ensureSet(g[0], it.dim); });
-    it.nest = true; recompute(false); renderList(); row = rowOf(it) || row;
-    nestAddGroups(it, row, t.g.map(function (g) { return { sel: '@e[tag=' + g[0] + ']', h: g[1] }; }));
-    toast(t.name + ': ' + t.n + ' particles' + (made ? ', added ' + made + ' helper ' + (made === 1 ? 'entity' : 'entities') : ''));
   }
   function nesPick(it, row, k) {
     var was = !!it.nest;
